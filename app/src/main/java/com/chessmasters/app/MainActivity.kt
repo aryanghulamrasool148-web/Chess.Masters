@@ -134,7 +134,7 @@ fun ChessMastersApp() {
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
                 "More" -> SimpleSection("More", "Your chess tools", listOf("Profile and rating", "Game history", "Friends", "Settings", "About Chess.Masters"))
-                else -> HomeScreen(selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { page = "Game" })
+                else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { page = "Game" })
             }
             if (page != "Game" && page != "Bots") BottomNavigation(page, onNavigate = { page = it })
         }
@@ -154,8 +154,8 @@ private fun Header(title: String, subtitle: String? = null, back: (() -> Unit)? 
 }
 
 @Composable
-private fun HomeScreen(mode: String, onMode: (String)->Unit, onBots: ()->Unit, onLearn: ()->Unit, onPlay: ()->Unit) {
-    LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(bottom=18.dp)) {
+private fun HomeScreen(modifier: Modifier = Modifier, mode: String, onMode: (String)->Unit, onBots: ()->Unit, onLearn: ()->Unit, onPlay: ()->Unit) {
+    LazyColumn(modifier, contentPadding=PaddingValues(bottom=18.dp)) {
         item {
             Header("Chess.Masters", "THINK • PLAY • IMPROVE")
             Row(Modifier.padding(horizontal=18.dp).fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(5.dp)) {
