@@ -134,12 +134,12 @@ fun ChessMastersApp() {
         Column(Modifier.fillMaxSize().background(Ink)) {
             when (page) {
                 "Bots" -> BotsScreen(selectedBot, onSelect = { selectedBot = it }, onPlay = { localTwoPlayer = false; page = "Game" }, onBack = { page = "Home" })
-                "Learn" -> LearnScreen(chosenLesson, onLesson = { chosenLesson = it })
+                "Learn" -> LearnScreen(chosenLesson, onLesson = { chosenLesson = it }, onBack = { page = "Home" })
                 "Game" -> GameScreen(selectedBot, localTwoPlayer, onBack = { page = "Home" })
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
                 "More" -> SimpleSection("More", "Your chess tools", listOf("Profile and rating", "Game history", "Friends", "Settings", "About Chess.Masters"))
-                else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { localTwoPlayer = false; page = "Game" })
+                else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { localTwoPlayer = false; page = "Game" }, onLocal = { localTwoPlayer = true; page = "Game" })
             }
             if (page != "Game" && page != "Bots") BottomNavigation(page, onNavigate = { page = it })
         }
@@ -159,7 +159,7 @@ private fun Header(title: String, subtitle: String? = null, back: (() -> Unit)? 
 }
 
 @Composable
-private fun HomeScreen(modifier: Modifier = Modifier, mode: String, onMode: (String)->Unit, onBots: ()->Unit, onLearn: ()->Unit, onPlay: ()->Unit) {
+private fun HomeScreen(modifier: Modifier = Modifier, mode: String, onMode: (String)->Unit, onBots: ()->Unit, onLearn: ()->Unit, onPlay: ()->Unit, onLocal: ()->Unit) {
     LazyColumn(modifier, contentPadding=PaddingValues(bottom=18.dp)) {
         item {
             Header("Chess.Masters", "THINK • PLAY • IMPROVE")
@@ -274,36 +274,27 @@ private fun BotsScreen(selected: Bot, onSelect: (Bot)->Unit, onPlay: ()->Unit, o
 }
 
 @Composable
-private fun LearnScreen(current: String, onLesson: (String)->Unit) {
-    Column(Modifier.fillMaxSize().background(Ink)) {
-        Header("🎓  Learn", "Build your chess skills")
-        LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(horizontal=18.dp, vertical=8.dp)) {
-            item {
-                Surface(color=Panel, shape=RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text("YOUR LEARNING PATH", color=Green, fontSize=11.sp, fontWeight=FontWeight.Bold)
-                        Text("Playing The Game", color=Cream, fontSize=22.sp, fontWeight=FontWeight.ExtraBold)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Follow short lessons and practise each idea on the board.", color=Muted, fontSize=13.sp)
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-            }
-            items(lessonNames) { lesson ->
-                val active = lesson == current
-                Surface(Modifier.fillMaxWidth().padding(vertical=5.dp).clickable { onLesson(lesson) }, color=if(active) Color(0xFF34472D) else Panel, shape=RoundedCornerShape(14.dp)) {
-                    Row(Modifier.padding(15.dp), verticalAlignment=Alignment.CenterVertically) {
-                        Text(if(active) "♟" else "◇", color=Green, fontSize=24.sp)
-                        Text(lesson, Modifier.weight(1f).padding(horizontal=12.dp), color=Cream, fontWeight=FontWeight.SemiBold, fontSize=14.sp)
-                        Text("›", color=Green, fontSize=24.sp)
-                    }
-                }
-            }
-        }
-        Column(Modifier.padding(18.dp)) { BigGreenButton("Next Lesson", onClick={}) }
-    }
+private fun LearnScreen(current:String,onLesson:(String)->Unit,onBack:()->Unit){
+ var opened by remember { mutableStateOf(false) }
+ Column(Modifier.fillMaxSize().background(Ink)){
+  Header("Learn","Chess lessons",onBack)
+  LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(16.dp)){items(lessonNames){lesson->
+   Surface(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onLesson(lesson);opened=true},color=if(current==lesson)Color(0xFF34472D)else Panel,shape=RoundedCornerShape(12.dp)){Text(lesson,Modifier.padding(15.dp),color=Cream)}
+  }}
+  if(opened) Column(Modifier.padding(16.dp)){
+   Text(current,color=Green,fontSize=18.sp,fontWeight=FontWeight.Bold)
+   Text(when(current){
+    "Learn the value of the chess pieces"->"Pawn = 1, knight = 3, bishop = 3, rook = 5, queen = 9. The king is priceless."
+    "How each piece moves"->"Rooks move straight, bishops diagonally, queens in both directions, knights in an L, kings one square and pawns forward."
+    "Control the centre"->"Fight for the four central squares: e4, d4, e5 and d5. Develop your pieces and castle."
+    "Check, checkmate and stalemate"->"When checked, move the king, block the attack or capture the attacker. Checkmate has no escape; stalemate has no legal move but the king is not checked."
+    "Win material with forks"->"A fork attacks two or more pieces at once. Knights are especially effective at forking a king and queen."
+    else->"A pin restricts a piece because moving it exposes a more valuable piece or king. A skewer attacks the valuable target first."
+   },color=Cream,fontSize=14.sp)
+  }
+  Column(Modifier.padding(16.dp)){BigGreenButton(if(opened)"Back to lesson list" else "Open selected lesson"){opened=!opened}}
+ }
 }
-
 
 private fun destinations(pieces: List<String>, from: Int): List<Int> {
  val p=pieces[from]; if(p.isEmpty()) return emptyList()
