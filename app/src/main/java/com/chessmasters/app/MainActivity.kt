@@ -116,13 +116,13 @@ private val lessonNames = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ChessMastersApp() }
+        setContent { ChessMastersApp(intent?.data?.takeIf { it.scheme == "chessmasters" && it.host == "invite" }?.lastPathSegment) }
     }
 }
 
 @Composable
-fun ChessMastersApp() {
-    var page by remember { mutableStateOf("Home") }
+fun ChessMastersApp(initialInviteCode: String? = null) {
+    var page by remember { mutableStateOf(if (initialInviteCode.isNullOrBlank()) "Home" else "Online") }
     var selectedBot by remember { mutableStateOf(groups.first().bots.first()) }
     var selectedMode by remember { mutableStateOf("Offline") }
     var chosenLesson by remember { mutableStateOf(lessonNames.first()) }
@@ -141,7 +141,7 @@ fun ChessMastersApp() {
                 "Bots" -> BotsScreen(selectedBot, engineStrength, onStrength = { engineStrength = it }, onSelect = { selectedBot = it; engineStrength = it.rating.coerceIn(100, 3500) }, onPlay = { localTwoPlayer = false; page = "Game" }, onBack = { page = "Home" })
                 "Learn" -> LearnScreen(chosenLesson, onLesson = { chosenLesson = it }, onBack = { page = "Home" })
                 "Game" -> GameScreen(selectedBot, localTwoPlayer, engineStrength, onBack = { page = "Home" })
-                "Online" -> OnlineLobbyScreen(onBack = { page = "Home" }, onGame = { g, s -> onlineGame = g; onlineSession = s; page = "OnlineGame" })
+                "Online" -> OnlineLobbyScreen(initialInviteCode = initialInviteCode, onBack = { page = "Home" }, onGame = { g, s -> onlineGame = g; onlineSession = s; page = "OnlineGame" })
                 "OnlineGame" -> { val g = onlineGame; val s = onlineSession; if (g != null && s != null) OnlineGameScreen(g, s, onBack = { page = "Online" }) else OnlineLobbyScreen(onBack = { page = "Home" }, onGame = { ng, ns -> onlineGame = ng; onlineSession = ns; page = "OnlineGame" }) }
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
