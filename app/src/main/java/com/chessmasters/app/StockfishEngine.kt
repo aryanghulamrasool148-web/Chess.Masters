@@ -37,8 +37,14 @@ class StockfishEngine(context: Context) {
                 send("setoption name Threads value 1")
                 send("setoption name Hash value 48")
                 send("setoption name MultiPV value 4")
+                val skill = when {
+                    elo < 1320 -> ((elo - 100) * 5 / 1220).coerceIn(0, 5)
+                    elo < 2000 -> 6 + ((elo - 1320) * 10 / 680).coerceIn(0, 10)
+                    else -> 20
+                }
                 send("setoption name UCI_LimitStrength value true")
                 send("setoption name UCI_Elo value ${elo.coerceIn(1320, 3190)}")
+                send("setoption name Skill Level value $skill")
                 send("isready")
                 if (!waitFor("readyok")) return@withContext emptyList()
                 send("position fen $fen")
