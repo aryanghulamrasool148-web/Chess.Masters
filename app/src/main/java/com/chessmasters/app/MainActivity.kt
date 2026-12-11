@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -351,6 +353,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var hintBusy by remember { mutableStateOf(false) }
+    val moveHistory = remember { mutableStateListOf<String>() }
     val fen = rules.fen()
     val side = rules.sideToMove()
     val gameOver = rules.isGameOver()
@@ -363,10 +366,14 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
             message = "${bot.name} is thinking with Stockfish at $"+"engineStrength Elo…"
             val candidates = engine.candidateMoves(rules.fen(), engineStrength, 1000)
             val move = BotPersonality.choose(candidates, bot)
-            if (move != null && rules.playUci(move)) {
-                lastMove = move.substring(0,2) to move.substring(2,4)
-                revision++
-                message = BotPersonality.line(bot, move.uppercase())
+            if (move != null) {
+                val san = rules.sanFor(move)
+                if (rules.playUci(move)) {
+                    moveHistory.add(if (moveHistory.size % 2 == 0) "${moveHistory.size / 2 + 1}. $san" else san)
+                    lastMove = move.substring(0,2) to move.substring(2,4)
+                    revision++
+                    message = BotPersonality.line(bot, move.uppercase())
+                }
             } else {
                 message = "Stockfish could not start. Rebuild with the official engine package; no random move was substituted."
             }
@@ -414,7 +421,9 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                                     if (candidates.size > 1 && candidates.any { it.length > 4 }) {
                                         promotionChoices = candidates
                                     } else if (candidates.isNotEmpty()) {
+                                        val san = rules.sanFor(candidates.first())
                                         if (rules.playUci(candidates.first())) {
+                                            moveHistory.add(if (moveHistory.size % 2 == 0) "${moveHistory.size / 2 + 1}. $san" else san)
                                             lastMove = candidates.first().substring(0,2) to candidates.first().substring(2,4)
                                             revision++
                                             selected = null
@@ -445,7 +454,8 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                         'q' -> "Queen"; 'r' -> "Rook"; 'b' -> "Bishop"; else -> "Knight"
                     }
                     TextButton(onClick = {
-                        if (rules.playUci(move)) { lastMove = move.substring(0,2) to move.substring(2,4); revision++ }
+                        val san = rules.sanFor(move)
+                        if (rules.playUci(move)) { moveHistory.add(if (moveHistory.size % 2 == 0) "${moveHistory.size / 2 + 1}. $san" else san); lastMove = move.substring(0,2) to move.substring(2,4); revision++ }
                         promotionChoices = emptyList()
                         selected = null
                     }) { Text(label, color=Cream) }
@@ -454,7 +464,11 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
         }
         Text(message.ifBlank { if (localTwoPlayer) "Pass the phone after each move." else "Offline Stockfish • $engineStrength Elo" },
             Modifier.padding(top=8.dp), color=Muted, fontSize=12.sp)
-        Text("Moves played: ${rules.moveCount()}", color=Muted, fontSize=12.sp)
+        Text("MOVE HISTORY", Modifier.padding(top=12.dp, bottom=5.dp), color=Green, fontSize=10.sp, fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Panel, RoundedCornerShape(10.dp)).padding(horizontal=10.dp, vertical=8.dp), horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+            if (moveHistory.isEmpty()) Text("Moves will appear here: 1. e4 e5", color=Muted, fontSize=12.sp)
+            moveHistory.forEach { san -> Text(san, color=Cream, fontSize=13.sp, fontWeight=FontWeight.SemiBold, maxLines=1) }
+        }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             BigGreenButton("Hint", onClick = {
@@ -468,11 +482,13 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
             BigGreenButton("Undo", onClick = {
                 if (rules.undo()) {
                     if (!localTwoPlayer && rules.sideToMove() == "BLACK") rules.undo()
+                    if (moveHistory.isNotEmpty()) moveHistory.removeAt(moveHistory.lastIndex)
+                    if (!localTwoPlayer && moveHistory.isNotEmpty() && rules.sideToMove() == "WHITE") moveHistory.removeAt(moveHistory.lastIndex)
                     revision++; selected = null; lastMove = null; message = ""
                 }
             })
             BigGreenButton("Restart", onClick = {
-                rules.reset(); revision++; selected = null; lastMove = null; promotionChoices = emptyList(); message = ""
+                rules.reset(); moveHistory.clear(); revision++; selected = null; lastMove = null; promotionChoices = emptyList(); message = ""
             })
         }
         Spacer(Modifier.height(8.dp))
