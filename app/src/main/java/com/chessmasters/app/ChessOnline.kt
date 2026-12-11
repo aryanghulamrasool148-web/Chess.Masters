@@ -128,8 +128,8 @@ object ChessOnline {
     private fun execute(method:String,path:String,body:JSONObject?,token:String?,prefer:String?=null):String {
         val builder=Request.Builder().url(BASE+path)
             .header("apikey",PUBLIC_KEY)
-            .header("Authorization","Bearer ${token ?: PUBLIC_KEY}")
             .header("Accept","application/json")
+        if(token!=null) builder.header("Authorization","Bearer $token")
         if(prefer!=null) builder.header("Prefer",prefer)
         val requestBody=body?.toString()?.toRequestBody(jsonType)
         when(method) {
