@@ -420,8 +420,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (piece.isNotEmpty()) Text(piece, fontSize = 29.sp,
-                            color = if (isWhitePiece(piece)) Color.White else Ink)
+                        if (piece.isNotEmpty()) ChessPieceView(piece)
                         if (selected == square) Box(Modifier.fillMaxSize().border(3.dp, Green))
                         if (square in targets) Box(Modifier.size(10.dp).background(Green, RoundedCornerShape(50)))
                         if (col == 0) Text((8-row).toString(), Modifier.align(Alignment.TopStart).padding(2.dp), color=Ink, fontSize=9.sp)
