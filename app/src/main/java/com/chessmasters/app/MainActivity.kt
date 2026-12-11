@@ -127,7 +127,7 @@ fun ChessMastersApp() {
     var selectedMode by remember { mutableStateOf("Offline") }
     var chosenLesson by remember { mutableStateOf(lessonNames.first()) }
     var localTwoPlayer by remember { mutableStateOf(false) }
-    var engineStrength by remember { mutableIntStateOf(selectedBot.rating.coerceIn(100, 3500)) }
+    var engineStrength by remember { mutableIntStateOf(selectedBot.rating.coerceIn(100, 3500)) }\n    var onlineSession by remember { mutableStateOf<ChessSession?>(null) }\n    var onlineGame by remember { mutableStateOf<RemoteChessGame?>(null) }
     BackHandler(page != "Home") { page = "Home" }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -138,16 +138,16 @@ fun ChessMastersApp() {
             when (page) {
                 "Bots" -> BotsScreen(selectedBot, engineStrength, onStrength = { engineStrength = it }, onSelect = { selectedBot = it; engineStrength = it.rating.coerceIn(100, 3500) }, onPlay = { localTwoPlayer = false; page = "Game" }, onBack = { page = "Home" })
                 "Learn" -> LearnScreen(chosenLesson, onLesson = { chosenLesson = it }, onBack = { page = "Home" })
-                "Game" -> GameScreen(selectedBot, localTwoPlayer, engineStrength, onBack = { page = "Home" })
+                "Game" -> GameScreen(selectedBot, localTwoPlayer, engineStrength, onBack = { page = "Home" })\n                "Online" -> OnlineLobbyScreen(onBack = { page = "Home" }, onGame = { g, s -> onlineGame = g; onlineSession = s; page = "OnlineGame" })\n                "OnlineGame" -> { val g = onlineGame; val s = onlineSession; if (g != null && s != null) OnlineGameScreen(g, s, onBack = { page = "Online" }) else OnlineLobbyScreen(onBack = { page = "Home" }, onGame = { ng, ns -> onlineGame = ng; onlineSession = ns; page = "OnlineGame" }) }
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
                 "More" -> MoreScreen(onCoach = { page = "Coach" }, onInfo = { page = "Info Bot" }, onChessCom = { page = "Chess.com" }, onBack = { page = "Home" })
                 "Chess.com" -> ChessComScreen(onBack = { page = "More" })
                 "Coach" -> CoachScreen(onBack = { page = "Home" })
                 "Info Bot" -> InfoBotScreen(onBack = { page = "Home" })
-                else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { localTwoPlayer = false; page = "Game" }, onLocal = { localTwoPlayer = true; page = "Game" })
+                else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { if (it == "Online") { selectedMode = it; page = "Online" } else selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { localTwoPlayer = false; page = "Game" }, onLocal = { localTwoPlayer = true; page = "Game" })
             }
-            if (page != "Game" && page != "Bots") BottomNavigation(page, onNavigate = { page = it })
+            if (page != "Game" && page != "Bots" && page != "OnlineGame") BottomNavigation(page, onNavigate = { page = it })
         }
     }
 }
