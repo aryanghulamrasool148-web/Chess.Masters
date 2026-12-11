@@ -166,14 +166,15 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
                 remote=fresh
                 val savedMoves=ChessOnline.getMoves(session,remote.id)
                 val replay=ChessRules()
-                val notation=savedMoves.mapNotNull { item ->
-                    if (item.uci.isBlank()) null else {
+                val sanMoves=mutableListOf<String>()
+                savedMoves.forEach { item ->
+                    if (item.uci.isNotBlank()) {
                         val san=replay.sanFor(item.uci)
-                        val legal=replay.playUci(item.uci)
-                        if (!legal) null else "${item.ply / 2 + if (item.ply % 2 == 1) 1 else 0}. ".let { prefix ->
-                            if (item.ply % 2 == 1) prefix + san else san
-                        }
+                        if (replay.playUci(item.uci)) sanMoves.add(san)
                     }
+                }
+                val notation=sanMoves.chunked(2).mapIndexed { index, pair ->
+                    "${index + 1}. ${pair.joinToString(" ")}"
                 }
                 if (notation != moveHistory.toList()) { moveHistory.clear(); moveHistory.addAll(notation) }
                 if(fresh.currentFen.isNotBlank() && fresh.currentFen!=rules.fen()) {
