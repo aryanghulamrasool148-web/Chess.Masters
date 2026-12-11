@@ -216,6 +216,7 @@ private fun HomeScreen(modifier: Modifier = Modifier, mode: String, onMode: (Str
                 }
             }
         }
+        item { Surface(Modifier.padding(horizontal=18.dp, vertical=8.dp).fillMaxWidth().clickable { onLocal() }, color=Panel, shape=RoundedCornerShape(16.dp)) { Column(Modifier.padding(16.dp)) { Text("OFFLINE FRIENDS • 1 PHONE", color=Green, fontWeight=FontWeight.Bold); Text("Play 1v1 locally. Pass the phone after every move.", color=Cream, fontSize=13.sp); Spacer(Modifier.height(10.dp)); BigGreenButton("Start pass-and-play", onClick=onLocal) } } }
         item { Text("Friends  •  Game history  •  Coach  •  Analysis", Modifier.padding(horizontal=20.dp), color=Muted, fontSize=12.sp) }
     }
 }
@@ -225,7 +226,7 @@ private fun BotsScreen(selected: Bot, onSelect: (Bot)->Unit, onPlay: ()->Unit, o
     Column(Modifier.fillMaxSize().background(Ink)) {
         Header("🤖  Bots", "Choose your opponent", onBack)
         Row(Modifier.padding(horizontal=18.dp, vertical=4.dp), verticalAlignment=Alignment.CenterVertically) {
-            Text(selected.mark, fontSize=46.sp)
+            Box(Modifier.size(54.dp).background(Color(0xFF536D49), RoundedCornerShape(27.dp)), contentAlignment=Alignment.Center) { Text(selected.name.take(1), color=Color.White, fontSize=26.sp, fontWeight=FontWeight.Bold) }
             Surface(Modifier.weight(1f).padding(start=10.dp), color=Color.White, shape=RoundedCornerShape(16.dp)) {
                 Text("Hi, I'm ${selected.name}! ${selected.intro}", Modifier.padding(15.dp), color=Ink, fontSize=14.sp, fontWeight=FontWeight.Medium)
             }
@@ -248,7 +249,7 @@ private fun BotsScreen(selected: Bot, onSelect: (Bot)->Unit, onPlay: ()->Unit, o
                             Surface(Modifier.weight(1f).clickable { onSelect(bot) }.border(if(active) 2.dp else 0.dp, if(active) Green else Color.Transparent, RoundedCornerShape(8.dp)),
                                 color=if(active) Color(0xFF414B39) else Panel, shape=RoundedCornerShape(8.dp)) {
                                 Column(Modifier.padding(vertical=12.dp, horizontal=4.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                                    Text(bot.mark, fontSize=31.sp)
+                                    Box(Modifier.size(42.dp).background(Color(0xFF536D49), RoundedCornerShape(21.dp)), contentAlignment=Alignment.Center) { Text(bot.name.take(1), color=Color.White, fontSize=20.sp, fontWeight=FontWeight.Bold) }
                                     Text(bot.name, color=Cream, fontSize=10.sp, fontWeight=FontWeight.Bold, maxLines=1, overflow=TextOverflow.Ellipsis)
                                     Text(bot.rating.toString(), color=Muted, fontSize=10.sp)
                                 }
