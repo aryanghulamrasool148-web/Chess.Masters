@@ -549,6 +549,8 @@ private fun MoreScreen(onCoach:()->Unit,onInfo:()->Unit,onChessCom:()->Unit,onBa
 
 @Composable
 private fun CoachScreen(onBack:()->Unit) {
+ val context = LocalContext.current
+ val voiceSession = remember { ChessOnline.savedSession(context) }
  var focus by remember { mutableStateOf("I hang pieces") }
  val plans=mapOf(
   "I hang pieces" to listOf("Before every move, scan enemy checks, captures and threats.","Ask whether your move leaves a piece undefended.","Do a final blunder-check: what can the opponent capture next?"),
@@ -556,6 +558,9 @@ private fun CoachScreen(onBack:()->Unit) {
   "I miss tactics" to listOf("Look for checks first, then captures, then direct threats.","Search for loose pieces and overloaded defenders.","Forcing moves reduce the opponent's choices."),
   "I want better endgames" to listOf("Activate your king when queens are off the board.","Push passed pawns with king support.","Place rooks behind passed pawns when possible.")
  )
+ LaunchedEffect(focus) {
+  ChessVoice.speak(context, plans[focus].orEmpty().joinToString(" "), "SAz9YHcvj6GT2YYXdXww", voiceSession)
+ }
  Column(Modifier.fillMaxSize().background(Ink)) {
   Header("Chess Coach","Practical offline training",onBack)
   Text("What do you want to improve?",Modifier.padding(horizontal=18.dp),color=Cream,fontWeight=FontWeight.Bold)
@@ -578,8 +583,13 @@ private fun CoachScreen(onBack:()->Unit) {
 
 @Composable
 private fun InfoBotScreen(onBack:()->Unit) {
+ val context = LocalContext.current
+ val voiceSession = remember { ChessOnline.savedSession(context) }
  var question by remember { mutableStateOf("") }
  var answer by remember { mutableStateOf("Hello! I'm your offline Chess Info Bot. Ask about chess rules, pieces, tactics, openings or strategy.") }
+ LaunchedEffect(answer) {
+  ChessVoice.speak(context, answer, "SAz9YHcvj6GT2YYXdXww", voiceSession)
+ }
  Column(Modifier.fillMaxSize().background(Ink)) {
   Header("Chess Info Bot","Rules • tactics • strategy • offline",onBack)
   Surface(Modifier.weight(1f).fillMaxWidth().padding(16.dp),color=Panel,shape=RoundedCornerShape(16.dp)) {
