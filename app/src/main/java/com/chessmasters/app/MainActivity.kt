@@ -2,6 +2,9 @@ package com.chessmasters.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.delay
+import kotlin.random.Random
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -121,6 +124,8 @@ fun ChessMastersApp() {
     var selectedBot by remember { mutableStateOf(groups.first().bots.first()) }
     var selectedMode by remember { mutableStateOf("Offline") }
     var chosenLesson by remember { mutableStateOf(lessonNames.first()) }
+    var localTwoPlayer by remember { mutableStateOf(false) }
+    BackHandler(page != "Home") { page = "Home" }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink, surface = Panel, primary = Green,
@@ -128,13 +133,13 @@ fun ChessMastersApp() {
     )) {
         Column(Modifier.fillMaxSize().background(Ink)) {
             when (page) {
-                "Bots" -> BotsScreen(selectedBot, onSelect = { selectedBot = it }, onPlay = { page = "Game" }, onBack = { page = "Home" })
+                "Bots" -> BotsScreen(selectedBot, onSelect = { selectedBot = it }, onPlay = { localTwoPlayer = false; page = "Game" }, onBack = { page = "Home" })
                 "Learn" -> LearnScreen(chosenLesson, onLesson = { chosenLesson = it })
-                "Game" -> GameScreen(selectedBot, onBack = { page = "Bots" })
+                "Game" -> GameScreen(selectedBot, localTwoPlayer, onBack = { page = "Home" })
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
                 "More" -> SimpleSection("More", "Your chess tools", listOf("Profile and rating", "Game history", "Friends", "Settings", "About Chess.Masters"))
-                else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { page = "Game" })
+                else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { localTwoPlayer = false; page = "Game" })
             }
             if (page != "Game" && page != "Bots") BottomNavigation(page, onNavigate = { page = it })
         }
@@ -299,41 +304,62 @@ private fun LearnScreen(current: String, onLesson: (String)->Unit) {
     }
 }
 
+
+private fun destinations(pieces: List<String>, from: Int): List<Int> {
+ val p=pieces[from]; if(p.isEmpty()) return emptyList()
+ val white=p in listOf("♙","♖","♘","♗","♕","♔"); val r=from/8; val c=from%8
+ val out=mutableListOf<Int>()
+ fun add(rr:Int,cc:Int):Boolean {
+  if(rr !in 0..7 || cc !in 0..7) return false
+  val t=rr*8+cc; val q=pieces[t]; val qw=q in listOf("♙","♖","♘","♗","♕","♔")
+  if(q.isEmpty()){out.add(t);return true}; if(qw!=white) out.add(t); return false
+ }
+ when(p) {
+  "♙","♟" -> { val d=if(white)-1 else 1; val nr=r+d; val start=if(white)6 else 1
+   if(nr in 0..7 && pieces[nr*8+c].isEmpty()){out.add(nr*8+c);if(r==start && pieces[(r+2*d)*8+c].isEmpty())out.add((r+2*d)*8+c)}
+   for(dc in listOf(-1,1)) if(nr in 0..7 && c+dc in 0..7){val q=pieces[nr*8+c+dc];if(q.isNotEmpty() && (q in listOf("♙","♖","♘","♗","♕","♔"))!=white)out.add(nr*8+c+dc)}
+  }
+  "♘","♞" -> for((dr,dc) in listOf(-2 to -1,-2 to 1,-1 to -2,-1 to 2,1 to -2,1 to 2,2 to -1,2 to 1)) add(r+dr,c+dc)
+  "♔","♚" -> for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc)
+  else -> {val dirs=when(p){"♖","♜"->listOf(-1 to 0,1 to 0,0 to -1,0 to 1);"♗","♝"->listOf(-1 to -1,-1 to 1,1 to -1,1 to 1);else->listOf(-1 to 0,1 to 0,0 to -1,0 to 1,-1 to -1,-1 to 1,1 to -1,1 to 1)}
+   for((dr,dc) in dirs){var rr=r+dr;var cc=c+dc;while(add(rr,cc)){rr+=dr;cc+=dc}}
+  }
+ }
+ return out
+}
+
 @Composable
-private fun GameScreen(bot: Bot, onBack: ()->Unit) {
-    var selected by remember { mutableIntStateOf(-1) }
-    val pieces = remember { mutableStateListOf(
-        "♜","♞","♝","♛","♚","♝","♞","♜",
-        "♟","♟","♟","♟","♟","♟","♟","♟",
-        "","","","","","","","",
-        "","","","","","","","",
-        "","","","","","","","",
-        "","","","","","","","",
-        "♙","♙","♙","♙","♙","♙","♙","♙",
-        "♖","♘","♗","♕","♔","♗","♘","♖"
-    ) }
-    Column(Modifier.fillMaxSize().background(Ink).padding(16.dp)) {
-        Header("Game", "vs ${bot.name}  •  ${bot.rating}", onBack)
-        Text("10:00", Modifier.align(Alignment.CenterHorizontally).padding(12.dp), color=Cream, fontSize=24.sp, fontWeight=FontWeight.Bold)
-        Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp, Green)) {
-            for (r in 0..7) Row(Modifier.weight(1f)) {
-                for (c in 0..7) {
-                    val i=r*8+c
-                    Box(Modifier.weight(1f).fillMaxHeight().background(if((r+c)%2==0) LightSquare else DarkSquare)
-                        .clickable {
-                            if(selected<0 && pieces[i].isNotEmpty()) selected=i
-                            else if(selected>=0) { val p=pieces[selected]; pieces[selected]=pieces[i]; pieces[i]=p; selected=-1 }
-                        }, contentAlignment=Alignment.Center) {
-                        Text(pieces[i], fontSize=30.sp, color=if(i<16) Ink else Color.White)
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("Game board preview. Full legal-move rules and engine play are still under development.", color=Muted, fontSize=12.sp)
-        Spacer(Modifier.weight(1f))
-        BigGreenButton("Resign / End preview", onBack)
-    }
+private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, onBack: ()->Unit) {
+ var selected by remember { mutableIntStateOf(-1) }
+ val pieces=remember { mutableStateListOf("♜","♞","♝","♛","♚","♝","♞","♜","♟","♟","♟","♟","♟","♟","♟","♟","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","♙","♙","♙","♙","♙","♙","♙","♙","♖","♘","♗","♕","♔","♗","♘","♖") }
+ var whiteTurn by remember { mutableStateOf(true) }
+ var thinking by remember { mutableStateOf(false) }
+ var count by remember { mutableIntStateOf(0) }
+ var status by remember { mutableStateOf(if(localTwoPlayer) "White to move • pass the phone" else "Your move as White") }
+ LaunchedEffect(count,whiteTurn) {
+  if(!localTwoPlayer && !whiteTurn && !thinking){
+   thinking=true; status=bot.name+" is thinking…"; delay(700)
+   val choices=pieces.indices.filter{pieces[it] in listOf("♟","♜","♞","♝","♛","♚")}.flatMap{from->destinations(pieces.toList(),from).map{from to it}}
+   if(choices.isNotEmpty()){val captures=choices.filter{pieces[it.second].isNotEmpty()};val m=(if(captures.isNotEmpty()&&Random.nextBoolean())captures else choices).random();val p=pieces[m.first];pieces[m.second]=if(p=="♟"&&m.second/8==7)"♛" else p;pieces[m.first]="";whiteTurn=true;count++;status="Your move • "+bot.name+" moved"}else status="No available moves"
+   thinking=false
+  }
+ }
+ Column(Modifier.fillMaxSize().background(Ink).padding(16.dp)){
+  Header(if(localTwoPlayer)"Offline 1v1" else "Game vs "+bot.name,if(localTwoPlayer)"Two players • one phone" else "Offline bot match",onBack)
+  Text(if(thinking)bot.name+" is thinking…" else status,Modifier.align(Alignment.CenterHorizontally).padding(10.dp),color=Green,fontSize=13.sp)
+  if(localTwoPlayer)Text("PASS THE PHONE • "+(if(whiteTurn)"WHITE" else "BLACK")+" TO MOVE",Modifier.align(Alignment.CenterHorizontally),color=Muted,fontSize=12.sp)
+  Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp,Green)){
+   for(r in 0..7)Row(Modifier.weight(1f)){for(c in 0..7){val i=r*8+c
+    Box(Modifier.weight(1f).fillMaxHeight().background(if((r+c)%2==0)LightSquare else DarkSquare).clickable{
+     if(thinking||(!localTwoPlayer&&!whiteTurn))return@clickable
+     if(selected<0){val p=pieces[i];val w=p in listOf("♙","♖","♘","♗","♕","♔");if(p.isNotEmpty()&&w==whiteTurn)selected=i}
+     else {val targets=destinations(pieces.toList(),selected);if(i in targets){val p=pieces[selected];pieces[i]=if(p=="♙"&&i/8==0)"♕" else if(p=="♟"&&i/8==7)"♛" else p;pieces[selected]="";selected=-1;whiteTurn=!whiteTurn;count++;status=if(localTwoPlayer)(if(whiteTurn)"White to move • pass the phone" else "Black to move • pass the phone") else "Move played"}else{val p=pieces[i];val w=p in listOf("♙","♖","♘","♗","♕","♔");if(p.isNotEmpty()&&w==whiteTurn)selected=i else selected=-1}}
+    },contentAlignment=Alignment.Center){if(pieces[i].isNotEmpty())Text(pieces[i],fontSize=30.sp,color=if(pieces[i] in listOf("♙","♖","♘","♗","♕","♔"))Color.White else Ink);if(i==selected)Box(Modifier.fillMaxSize().border(3.dp,Green))}
+   }}
+  }
+  Text("Moves: "+count,Modifier.align(Alignment.CenterHorizontally).padding(8.dp),color=Muted,fontSize=12.sp)
+  Spacer(Modifier.weight(1f));BigGreenButton("Back to Chess.Masters home",onBack)
+ }
 }
 
 @Composable
