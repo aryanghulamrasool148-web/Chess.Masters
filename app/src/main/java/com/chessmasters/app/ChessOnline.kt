@@ -77,7 +77,9 @@ object ChessOnline {
     suspend fun createGame(s:ChessSession):RemoteChessGame = withContext(Dispatchers.IO) {
         val code=UUID.randomUUID().toString().replace("-","").take(7).uppercase()
         val body=JSONObject().put("white_player_id",s.userId).put("status","waiting")
-            .put("time_control_seconds",600).put("invite_code",code)\n            .put("initial_fen","rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")\n            .put("current_fen","rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+            .put("time_control_seconds",600).put("invite_code",code)
+            .put("initial_fen","rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+            .put("current_fen","rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         val a=requestArray("POST","/rest/v1/chessmasters_games?select=id,white_player_id,black_player_id,status,invite_code,current_fen",body,s.accessToken,prefer="return=representation")
         if(a.length()==0) throw IllegalStateException("Room was not created.")
         gameFrom(a.getJSONObject(0))
