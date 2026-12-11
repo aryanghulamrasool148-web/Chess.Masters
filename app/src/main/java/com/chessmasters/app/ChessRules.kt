@@ -54,6 +54,8 @@ class ChessRules {
         return true
     }
 
+    fun loadFen(fen: String) { board.loadFromFen(fen) }
+
     fun reset() {
         board = Board()
     }
