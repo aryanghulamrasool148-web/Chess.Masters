@@ -196,7 +196,13 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
             Text("Send this invite code to your friend:",Modifier.padding(top=22.dp),color=OnlineCream)
             Text(remote.inviteCode,Modifier.padding(vertical=12.dp).align(Alignment.CenterHorizontally).clickable { clipboard.setText(AnnotatedString(remote.inviteCode)) },color=OnlineGreen,fontSize=32.sp,fontWeight=FontWeight.ExtraBold)
             Text("Tap the code to copy it.",Modifier.align(Alignment.CenterHorizontally),color=OnlineMuted,fontSize=11.sp)
-            Text("Your friend enters this code in Online Arena. This screen checks for them automatically.",color=OnlineMuted,fontSize=12.sp)\n            Spacer(Modifier.height(14.dp))\n            OnlineButton("Share invite link") {\n                val share=Intent(Intent.ACTION_SEND).setType("text/plain")\n                    .putExtra(Intent.EXTRA_TEXT,"Join my Chess.Masters game: chessmasters://invite/${remote.inviteCode}")\n                context.startActivity(Intent.createChooser(share,"Share Chess.Masters invite"))\n            }
+            Text("Your friend enters this code in Online Arena. This screen checks for them automatically.",color=OnlineMuted,fontSize=12.sp)
+            Spacer(Modifier.height(14.dp))
+            OnlineButton("Share invite link") {
+                val share=Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT,"Join my Chess.Masters game: chessmasters://invite/${remote.inviteCode}")
+                context.startActivity(Intent.createChooser(share,"Share Chess.Masters invite"))
+            }
         } else {
             Text(if(rules.isCheckmate())"CHECKMATE" else if(rules.isStalemate()||rules.isDraw())"DRAW" else if(rules.isCheck())"$side TO MOVE • CHECK" else "$side TO MOVE",
                 Modifier.align(Alignment.CenterHorizontally).padding(vertical=10.dp),color=OnlineGreen,fontWeight=FontWeight.Bold)
