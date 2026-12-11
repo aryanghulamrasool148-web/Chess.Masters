@@ -102,7 +102,9 @@ object ChessOnline {
         gameFrom(a.getJSONObject(0))
     }
 
-    suspend fun sendMove(s:ChessSession,g:RemoteChessGame,ply:Int,uci:String,fen:String) = withContext(Dispatchers.IO) {
+    suspend fun sendMove(s:ChessSession,g:RemoteChessGame,uci:String,fen:String) = withContext(Dispatchers.IO) {
+        val last=requestArray("GET","/rest/v1/chessmasters_moves?game_id=eq.${enc(g.id)}&select=ply&order=ply.desc&limit=1",null,s.accessToken)
+        val ply=if(last.length()==0) 1 else last.getJSONObject(0).optInt("ply",0)+1
         val move=JSONObject().put("game_id",g.id).put("ply",ply).put("player_id",s.userId).put("uci",uci).put("fen_after",fen)
         request("POST","/rest/v1/chessmasters_moves",move,s.accessToken,prefer="return=minimal")
         request("PATCH","/rest/v1/chessmasters_games?id=eq.${enc(g.id)}",JSONObject().put("current_fen",fen),s.accessToken,prefer="return=minimal")
