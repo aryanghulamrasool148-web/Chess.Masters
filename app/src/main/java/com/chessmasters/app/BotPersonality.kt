@@ -3,8 +3,8 @@ package com.chessmasters.app
 import kotlin.random.Random
 
 /** Distinct move-selection profiles layered over Stockfish's top candidate lines. */
-object BotPersonality {
-    fun choose(candidates: List<EngineCandidate>, bot: Bot): String? {
+internal object BotPersonality {
+    internal fun choose(candidates: List<EngineCandidate>, bot: Bot): String? {
         if (candidates.isEmpty()) return null
         if (candidates.size == 1) return candidates.first().uci
         val style = bot.style.lowercase()
@@ -20,7 +20,7 @@ object BotPersonality {
         return candidates[index.coerceIn(candidates.indices)].uci
     }
 
-    fun line(bot: Bot, move: String): String {
+    internal fun line(bot: Bot, move: String): String {
         if (bot.name == "Mittens") return listOf(
             "Meow. I let you have that square. 🐾",
             "A tiny paw-step. Your turn, human.",
