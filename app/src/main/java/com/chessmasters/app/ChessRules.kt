@@ -58,7 +58,9 @@ class ChessRules {
         board = Board()
     }
 
-    fun moveCount(): Int = board.backup.size\n\n    fun isCheck(): Boolean = board.isKingAttacked
+    fun moveCount(): Int = board.backup.size
+
+    fun isCheck(): Boolean = board.isKingAttacked
     fun isCheckmate(): Boolean = board.isMated
     fun isStalemate(): Boolean = board.isStaleMate
     fun isDraw(): Boolean = board.isDraw
