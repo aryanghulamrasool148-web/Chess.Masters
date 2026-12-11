@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -342,6 +343,8 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionChoices by remember { mutableStateOf<List<String>>(emptyList()) }
     var message by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var hintBusy by remember { mutableStateOf(false) }
     val fen = rules.fen()
     val side = rules.sideToMove()
     val gameOver = rules.isGameOver()
@@ -446,6 +449,14 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
         Text("Moves played: ${rules.moveCount()}", color=Muted, fontSize=12.sp)
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            BigGreenButton("Hint", onClick = {
+                if (!hintBusy && !gameOver) scope.launch {
+                    hintBusy = true
+                    val suggestion = engine.bestMove(rules.fen(), engineStrength, 1200)
+                    message = if (suggestion != null) "Stockfish hint: $suggestion — examine why it works." else "Stockfish engine is unavailable in this build."
+                    hintBusy = false
+                }
+            }, enabled = !hintBusy && !gameOver)
             BigGreenButton("Undo", onClick = {
                 if (rules.undo()) {
                     if (!localTwoPlayer && rules.sideToMove() == "BLACK") rules.undo()
