@@ -33,5 +33,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    // Apache-2.0 legal chess rules, move generation, FEN and PGN support.
+    implementation("com.github.bhlangonijr:chesslib:1.3.7")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
