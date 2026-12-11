@@ -369,7 +369,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
             if (move != null) {
                 val san = rules.sanFor(move)
                 if (rules.playUci(move)) {
-                    moveHistory.add(if (moveHistory.size % 2 == 0) "${moveHistory.size / 2 + 1}. $san" else san)
+                    moveHistory.add(san)
                     lastMove = move.substring(0,2) to move.substring(2,4)
                     revision++
                     message = BotPersonality.line(bot, move.uppercase())
@@ -423,7 +423,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                                     } else if (candidates.isNotEmpty()) {
                                         val san = rules.sanFor(candidates.first())
                                         if (rules.playUci(candidates.first())) {
-                                            moveHistory.add(if (moveHistory.size % 2 == 0) "${moveHistory.size / 2 + 1}. $san" else san)
+                                            moveHistory.add(san)
                                             lastMove = candidates.first().substring(0,2) to candidates.first().substring(2,4)
                                             revision++
                                             selected = null
@@ -455,7 +455,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                     }
                     TextButton(onClick = {
                         val san = rules.sanFor(move)
-                        if (rules.playUci(move)) { moveHistory.add(if (moveHistory.size % 2 == 0) "${moveHistory.size / 2 + 1}. $san" else san); lastMove = move.substring(0,2) to move.substring(2,4); revision++ }
+                        if (rules.playUci(move)) { moveHistory.add(san); lastMove = move.substring(0,2) to move.substring(2,4); revision++ }
                         promotionChoices = emptyList()
                         selected = null
                     }) { Text(label, color=Cream) }
@@ -467,7 +467,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
         Text("MOVE HISTORY", Modifier.padding(top=12.dp, bottom=5.dp), color=Green, fontSize=10.sp, fontWeight=FontWeight.Bold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Panel, RoundedCornerShape(10.dp)).padding(horizontal=10.dp, vertical=8.dp), horizontalArrangement=Arrangement.spacedBy(14.dp)) {
             if (moveHistory.isEmpty()) Text("Moves will appear here: 1. e4 e5", color=Muted, fontSize=12.sp)
-            moveHistory.forEach { san -> Text(san, color=Cream, fontSize=13.sp, fontWeight=FontWeight.SemiBold, maxLines=1) }
+            moveHistory.chunked(2).forEachIndexed { index, pair -> Text("${index + 1}. ${pair.joinToString(" ")}", color=Cream, fontSize=13.sp, fontWeight=FontWeight.SemiBold, maxLines=1) }
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
