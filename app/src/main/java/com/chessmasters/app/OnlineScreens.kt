@@ -222,12 +222,12 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
         } else {
             Text(if(rules.isCheckmate())"CHECKMATE" else if(rules.isStalemate()||rules.isDraw())"DRAW" else if(rules.isCheck())"$side TO MOVE • CHECK" else "$side TO MOVE",
                 Modifier.align(Alignment.CenterHorizontally).padding(vertical=10.dp),color=OnlineGreen,fontWeight=FontWeight.Bold)
-            Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp,OnlineGreen)) {
+            Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp,Color(0xFFB58A48),RoundedCornerShape(4.dp))) {
                 for(row in 0..7) Row(Modifier.weight(1f)) {
                     for(col in 0..7) {
                         val sq=squareAt(row*8+col);val piece=rules.pieceAt(sq)
                         Box(Modifier.weight(1f).fillMaxHeight()
-                            .background(if(lastMove?.first==sq||lastMove?.second==sq)Color(0xFFBACA44) else if((row+col)%2==0)Color(0xFFEEEED2)else Color(0xFF769656))
+                            .background(if(lastMove?.first==sq||lastMove?.second==sq)Color(0xFFC5A66A) else if((row+col)%2==0)Color(0xFFE9DDC7)else Color(0xFF718477))
                             .clickable {
                                 if(!canPlay || promotion.isNotEmpty())return@clickable
                                 val own=piece.isNotEmpty() && ((piece in listOf("♔","♕","♖","♗","♘","♙"))==(side=="WHITE"))
@@ -241,7 +241,7 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
                             },contentAlignment=Alignment.Center) {
                             if(piece.isNotEmpty()) ChessPieceView(piece)
                             if(selected==sq)Box(Modifier.fillMaxSize().border(3.dp,OnlineGreen))
-                            if(col==0)Text((8-row).toString(),Modifier.align(Alignment.TopStart).padding(2.dp),color=OnlineInk,fontSize=9.sp)
+                            if(col==0)Text((8-row).toString(),Modifier.align(Alignment.TopStart).padding(2.dp),color=if((row+col)%2==0)OnlineInk else OnlineCream,fontSize=9.sp)
                             if(row==7)Text("abcdefgh"[col].toString(),Modifier.align(Alignment.BottomEnd).padding(2.dp),color=OnlineInk,fontSize=9.sp)
                         }
                     }
