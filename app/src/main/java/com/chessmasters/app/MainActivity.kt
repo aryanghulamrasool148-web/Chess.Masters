@@ -352,6 +352,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
     val context = LocalContext.current
     val voiceSession = remember { ChessOnline.savedSession(context) }
     val engine = remember { StockfishEngine(context) }
+    LaunchedEffect(Unit) { ChessSound.play(context, "game_start") }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var lastMove by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -374,7 +375,9 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
             val move = BotPersonality.choose(candidates, bot)
             if (move != null) {
                 val san = rules.sanFor(move)
+                val sound = ChessSound.classify(rules, move)
                 if (rules.playUci(move)) {
+                    ChessSound.playAfterMove(context, rules, sound)
                     moveHistory.add(san)
                     lastMove = move.substring(0,2) to move.substring(2,4)
                     revision++
@@ -429,8 +432,11 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                                     if (candidates.size > 1 && candidates.any { it.length > 4 }) {
                                         promotionChoices = candidates
                                     } else if (candidates.isNotEmpty()) {
-                                        val san = rules.sanFor(candidates.first())
-                                        if (rules.playUci(candidates.first())) {
+                                        val move = candidates.first()
+                                        val san = rules.sanFor(move)
+                                        val sound = ChessSound.classify(rules, move)
+                                        if (rules.playUci(move)) {
+                                            ChessSound.playAfterMove(context, rules, sound)
                                             moveHistory.add(san)
                                             lastMove = candidates.first().substring(0,2) to candidates.first().substring(2,4)
                                             revision++
@@ -463,7 +469,8 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                     }
                     TextButton(onClick = {
                         val san = rules.sanFor(move)
-                        if (rules.playUci(move)) { moveHistory.add(san); lastMove = move.substring(0,2) to move.substring(2,4); revision++ }
+                        val sound = ChessSound.classify(rules, move)
+                        if (rules.playUci(move)) { ChessSound.playAfterMove(context, rules, sound); moveHistory.add(san); lastMove = move.substring(0,2) to move.substring(2,4); revision++ }
                         promotionChoices = emptyList()
                         selected = null
                     }) { Text(label, color=Cream) }
