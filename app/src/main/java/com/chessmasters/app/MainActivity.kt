@@ -138,7 +138,9 @@ fun ChessMastersApp() {
                 "Game" -> GameScreen(selectedBot, localTwoPlayer, onBack = { page = "Home" })
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
-                "More" -> SimpleSection("More", "Your chess tools", listOf("Profile and rating", "Game history", "Friends", "Settings", "About Chess.Masters"))
+                "More" -> MoreScreen(onCoach = { page = "Coach" }, onInfo = { page = "Info Bot" }, onBack = { page = "Home" })
+                "Coach" -> CoachScreen(onBack = { page = "Home" })
+                "Info Bot" -> InfoBotScreen(onBack = { page = "Home" })
                 else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { localTwoPlayer = false; page = "Game" }, onLocal = { localTwoPlayer = true; page = "Game" })
             }
             if (page != "Game" && page != "Bots") BottomNavigation(page, onNavigate = { page = it })
@@ -354,6 +356,93 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, onBack: ()->Unit) {
  }
 }
 
+
+private fun chessAnswer(question: String): String {
+ val q=question.lowercase()
+ return when {
+  "castl" in q -> "Castling moves the king two squares toward a rook, then the rook jumps beside it. You cannot castle out of check, through an attacked square, or if the king or chosen rook has moved. The path must be clear."
+  "en passant" in q -> "En passant is a special pawn capture: if an enemy pawn advances two squares and lands beside yours, you may capture it as if it moved one square. This must be done immediately on your next move."
+  "checkmate" in q || q=="mate" -> "Checkmate means the king is attacked and there is no legal escape, block, or capture. The game ends."
+  "stalemate" in q -> "Stalemate is a draw: the player to move is not in check but has no legal move."
+  "fork" in q -> "A fork is one move that attacks two or more targets at once. Knights are especially good at forks because their jumps cannot be blocked."
+  "pin" in q || "skewer" in q -> "A pin restricts a piece because moving it exposes a more valuable piece or king. A skewer attacks the valuable piece first, then wins the piece behind it."
+  "opening" in q || "start" in q -> "Opening checklist: fight for the centre, develop knights and bishops, castle when safe, and avoid moving the same piece repeatedly without a reason."
+  "value" in q || "queen" in q -> "Typical values: pawn 1, knight 3, bishop 3, rook 5, queen 9. The king is priceless."
+  "knight" in q -> "A knight moves in an L: two squares in one direction and one sideways. It can jump over other pieces."
+  "bishop" in q -> "A bishop moves any number of clear squares diagonally and stays on the same square colour throughout the game."
+  "rook" in q -> "A rook moves any number of clear squares horizontally or vertically. Rooks are powerful on open files."
+  "pawn" in q -> "A pawn normally moves one square forward, may move two squares on its first move if clear, captures diagonally, and promotes on the last rank."
+  "king" in q -> "A king moves one square in any direction, but cannot move onto a square attacked by an enemy piece."
+  "rating" in q || "elo" in q -> "A rating estimates playing strength and changes with results. Bot ratings shown here are difficulty labels, not official FIDE ratings."
+  "improve" in q || "practice" in q -> "After every opponent move ask: what changed, what is attacked, and what is their threat? Before moving, scan checks, captures and threats for both sides."
+  else -> "I can explain piece movement, castling, en passant, checkmate, stalemate, forks, pins, openings, piece values and improvement. Ask one specific chess question."
+ }
+}
+
+@Composable
+private fun MoreScreen(onCoach:()->Unit,onInfo:()->Unit,onBack:()->Unit) {
+ Column(Modifier.fillMaxSize().background(Ink)) {
+  Header("More","Chess tools and help",onBack)
+  Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+   Text("Learn with assistance",color=Green,fontSize=12.sp,fontWeight=FontWeight.Bold)
+   Surface(Modifier.fillMaxWidth().clickable{onCoach()},color=Panel,shape=RoundedCornerShape(16.dp)) {
+    Column(Modifier.padding(18.dp)){Text("Chess Coach",color=Cream,fontSize=19.sp,fontWeight=FontWeight.Bold);Text("Guided thinking, training plans and practical tips.",color=Muted,fontSize=13.sp);Text("OPEN COACH  ›",color=Green,fontWeight=FontWeight.Bold)}
+   }
+   Surface(Modifier.fillMaxWidth().clickable{onInfo()},color=Panel,shape=RoundedCornerShape(16.dp)) {
+    Column(Modifier.padding(18.dp)){Text("Chess Info Bot",color=Cream,fontSize=19.sp,fontWeight=FontWeight.Bold);Text("Ask about rules, tactics and strategy. Works offline.",color=Muted,fontSize=13.sp);Text("ASK A QUESTION  ›",color=Green,fontWeight=FontWeight.Bold)}
+   }
+   Text("Online multiplayer, accounts, friends and global ratings are not connected in this build.",color=Muted,fontSize=12.sp)
+  }
+ }
+}
+
+@Composable
+private fun CoachScreen(onBack:()->Unit) {
+ var focus by remember { mutableStateOf("I hang pieces") }
+ val plans=mapOf(
+  "I hang pieces" to listOf("Before every move, scan enemy checks, captures and threats.","Ask whether your move leaves a piece undefended.","Do a final blunder-check: what can the opponent capture next?"),
+  "I struggle in openings" to listOf("Occupy or influence the centre.","Develop knights and bishops before moving the same piece repeatedly.","Castle when safe and connect your rooks."),
+  "I miss tactics" to listOf("Look for checks first, then captures, then direct threats.","Search for loose pieces and overloaded defenders.","Forcing moves reduce the opponent's choices."),
+  "I want better endgames" to listOf("Activate your king when queens are off the board.","Push passed pawns with king support.","Place rooks behind passed pawns when possible.")
+ )
+ Column(Modifier.fillMaxSize().background(Ink)) {
+  Header("Chess Coach","Practical offline training",onBack)
+  Text("What do you want to improve?",Modifier.padding(horizontal=18.dp),color=Cream,fontWeight=FontWeight.Bold)
+  Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+   plans.keys.forEach { option ->
+    Surface(Modifier.fillMaxWidth().clickable{focus=option},color=if(focus==option)Color(0xFF3B5031)else Panel,shape=RoundedCornerShape(12.dp)){Text(option,Modifier.padding(14.dp),color=Cream,fontWeight=FontWeight.SemiBold)}
+   }
+  }
+  Surface(Modifier.fillMaxWidth().padding(16.dp),color=Panel,shape=RoundedCornerShape(16.dp)) {
+   Column(Modifier.padding(16.dp)) {
+    Text("YOUR TRAINING PLAN",color=Green,fontWeight=FontWeight.Bold)
+    plans[focus]?.forEachIndexed { idx,tip -> Text((idx+1).toString()+". "+tip,Modifier.padding(top=12.dp),color=Cream,fontSize=14.sp) }
+    Text("Coach reminder: choose a candidate move, calculate the opponent's best reply, then compare alternatives.",Modifier.padding(top=16.dp),color=Muted,fontSize=12.sp)
+   }
+  }
+  Spacer(Modifier.weight(1f))
+  Column(Modifier.padding(16.dp)){BigGreenButton("Back to Chess.Masters",onBack)}
+ }
+}
+
+@Composable
+private fun InfoBotScreen(onBack:()->Unit) {
+ var question by remember { mutableStateOf("") }
+ var answer by remember { mutableStateOf("Hello! I'm your offline Chess Info Bot. Ask about chess rules, pieces, tactics, openings or strategy.") }
+ Column(Modifier.fillMaxSize().background(Ink)) {
+  Header("Chess Info Bot","Rules • tactics • strategy • offline",onBack)
+  Surface(Modifier.weight(1f).fillMaxWidth().padding(16.dp),color=Panel,shape=RoundedCornerShape(16.dp)) {
+   Column(Modifier.padding(16.dp)) {
+    Text("CHESS ASSISTANT",color=Green,fontWeight=FontWeight.Bold,fontSize=12.sp)
+    Text(answer,Modifier.padding(top=12.dp),color=Cream,fontSize=15.sp)
+    Text("Try: How does castling work? • What is a fork? • How do I improve?",Modifier.padding(top=18.dp),color=Muted,fontSize=12.sp)
+   }
+  }
+  OutlinedTextField(value=question,onValueChange={question=it},modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp),label={Text("Ask a chess question")})
+  Column(Modifier.padding(16.dp)){BigGreenButton("Ask Info Bot"){if(question.isNotBlank()){answer=chessAnswer(question);question=""}}}
+ }
+}
+
 @Composable
 private fun SimpleSection(title: String, subtitle: String, entries: List<String>) {
     Column(Modifier.fillMaxSize().background(Ink)) {
@@ -376,7 +465,7 @@ private fun BigGreenButton(label: String, onClick: ()->Unit, enabled: Boolean = 
 
 @Composable
 private fun BottomNavigation(current: String, onNavigate: (String)->Unit) {
-    val items = listOf("Home" to "♟", "Puzzles" to "◆", "Learn" to "🎓", "Watch" to "◉", "More" to "☰")
+    val items = listOf("Home" to "♟", "Puzzles" to "◆", "Learn" to "▤", "Coach" to "✦", "More" to "☰")
     Surface(color=Ink, shadowElevation=8.dp) {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top=8.dp, bottom=5.dp), horizontalArrangement=Arrangement.SpaceEvenly) {
             items.forEach { (name, icon) ->
