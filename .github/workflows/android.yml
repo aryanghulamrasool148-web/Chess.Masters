@@ -1,5 +1,8 @@
 name: Android APK
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ "main" ]
@@ -7,6 +10,7 @@ on:
 
 jobs:
   build:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -30,6 +34,24 @@ jobs:
           cp "$ENGINE_PATH" app/src/main/jniLibs/arm64-v8a/libstockfish.so
           chmod 755 app/src/main/jniLibs/arm64-v8a/libstockfish.so
           file app/src/main/jniLibs/arm64-v8a/libstockfish.so
+      - name: Add generated ElevenLabs chess sound effects
+        run: |
+          mkdir -p app/src/main/res/raw
+          if [ ! -f app/src/main/res/raw/chess_move.mp3 ]; then
+            curl -fsSL 'https://elevenlabsusercontent.com/database/workspace/93d7165ae3784ade921febc5bda31cd6/content_generation/1uAEEMuBeJu9M3wDVbbI/M0OkWj9TqWHZ6PPiiF5F/content.mp3?Expires=1797030000&KeyName=assets-cdn-key-1&Signature=bMGKTcObfMQzf1pqPA7OTUgyY-M=' -o app/src/main/res/raw/chess_move.mp3
+            curl -fsSL 'https://elevenlabsusercontent.com/database/workspace/93d7165ae3784ade921febc5bda31cd6/content_generation/xDch6Xxli1kFKzC7Vt6U/vSbP9WQSd8DUr02AoYFA/content.mp3?Expires=1797030000&KeyName=assets-cdn-key-1&Signature=usa_SxJr0JWlduuXPImApk6tU_E=' -o app/src/main/res/raw/chess_capture.mp3
+            curl -fsSL 'https://elevenlabsusercontent.com/database/workspace/93d7165ae3784ade921febc5bda31cd6/content_generation/TdZgbtLwbWTsxV8rQ7FK/qgSOHqmY3MjXNrvo0ALN/content.mp3?Expires=1797030000&KeyName=assets-cdn-key-1&Signature=ofgBkh3ulgq7RqyUeCorywkaiYM=' -o app/src/main/res/raw/chess_check.mp3
+            curl -fsSL 'https://elevenlabsusercontent.com/database/workspace/93d7165ae3784ade921febc5bda31cd6/content_generation/go2xUnoCRb91PczyYBfd/u0QsTQ9RS7hyeJCYPsw5/content.mp3?Expires=1797030000&KeyName=assets-cdn-key-1&Signature=B67B2dATgm5cSKGdMD02qsPKhBE=' -o app/src/main/res/raw/chess_castling.mp3
+            curl -fsSL 'https://elevenlabsusercontent.com/database/workspace/93d7165ae3784ade921febc5bda31cd6/content_generation/PTL4ySvbOGn4dt1N4v44/UhRwyvmEsGfqUQ3jehyb/content.mp3?Expires=1797030000&KeyName=assets-cdn-key-1&Signature=amnDD5FaqXeHn88Cnp4_bnkyPVg=' -o app/src/main/res/raw/chess_promotion.mp3
+            curl -fsSL 'https://elevenlabsusercontent.com/database/workspace/93d7165ae3784ade921febc5bda31cd6/content_generation/LiEsg5c6nvWlYzERm16u/meRMv6UNp8KpiB7J19M7/content.mp3?Expires=1797030000&KeyName=assets-cdn-key-1&Signature=7xgiv91MrP3CoVBoN8XYf2_q72c=' -o app/src/main/res/raw/chess_checkmate.mp3
+            curl -fsSL 'https://elevenlabsusercontent.com/database/workspace/93d7165ae3784ade921febc5bda31cd6/content_generation/gzkqARGoAjjv5wjSCq7l/BpeCOCeR18PU7qWsvAxi/content.mp3?Expires=1797030000&KeyName=assets-cdn-key-1&Signature=2pTupy4HPk0kwqKwHpfwJQgDNFU=' -o app/src/main/res/raw/chess_game_start.mp3
+            for f in app/src/main/res/raw/chess_*.mp3; do test -s "$f"; done
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/src/main/res/raw/chess_*.mp3
+            git commit -m "Add generated ElevenLabs chess sound effects"
+            git push
+          fi
       - name: Build debug APK
         run: gradle :app:assembleDebug
       - name: Upload APK
