@@ -32,10 +32,10 @@ private val Green = Color(0xFF83C64D)
 private val GreenDark = Color(0xFF568F36)
 private val Cream = Color(0xFFF3F0E9)
 private val Muted = Color(0xFFB9B6B0)
-private val LightSquare = Color(0xFFE9DDC8)
-private val DarkSquare = Color(0xFF77917D)
+private val LightSquare = Color(0xFFEEEED2)
+private val DarkSquare = Color(0xFF769656)
 
-private data class Bot(val name: String, val rating: Int, val intro: String, val mark: String, val style: String)
+internal data class Bot(val name: String, val rating: Int, val intro: String, val mark: String, val style: String)
 private data class BotGroup(val title: String, val bots: List<Bot>)
 
 private val groups = listOf(
@@ -356,10 +356,11 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
     LaunchedEffect(revision, localTwoPlayer) {
         if (!localTwoPlayer && !gameOver && rules.sideToMove() == "BLACK") {
             message = "${bot.name} is thinking with Stockfish at $"+"engineStrength Elo…"
-            val move = engine.bestMove(rules.fen(), engineStrength)
+            val candidates = engine.candidateMoves(rules.fen(), engineStrength, 1000)
+            val move = BotPersonality.choose(candidates, bot)
             if (move != null && rules.playUci(move)) {
                 revision++
-                message = "${bot.name} played ${move.uppercase()} • Stockfish"
+                message = BotPersonality.line(bot, move.uppercase())
             } else {
                 message = "Stockfish could not start. Rebuild with the official engine package; no random move was substituted."
             }
