@@ -30,11 +30,11 @@ fun ChessPieceView(piece: String, modifier: Modifier = Modifier) {
             val fill = if (white) Color(0xFFFFF8E9) else Color(0xFF202723)
             val edge = if (white) Color(0xFF354039) else Color(0xFFD8D0BE)
             val gold = Color(0xFFC5A66A)
-            fun path(points: List<Pair<Float, Float>>, close: Boolean = true): Path =
+            fun path(points: List<Pair<Float, Float>>, closed: Boolean = true): Path =
                 Path().apply {
                     moveTo(points.first().first, points.first().second)
                     points.drop(1).forEach { lineTo(it.first, it.second) }
-                    if (close) close()
+                    if (closed) close()
                 }
             fun outlined(p: Path) {
                 drawPath(p, fill)
