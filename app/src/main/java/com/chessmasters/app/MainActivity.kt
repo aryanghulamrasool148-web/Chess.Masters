@@ -235,6 +235,11 @@ private fun HomeScreen(modifier: Modifier = Modifier, mode: String, onMode: (Str
 
 @Composable
 private fun BotsScreen(selected: Bot, strength: Int, onStrength: (Int)->Unit, onSelect: (Bot)->Unit, onPlay: ()->Unit, onBack: ()->Unit) {
+    val context = LocalContext.current
+    val voiceSession = remember { ChessOnline.savedSession(context) }
+    LaunchedEffect(selected.name) {
+        ChessVoice.speak(context, "Hi, I'm ${selected.name}! ${selected.intro}", ChessVoice.voiceFor(selected), voiceSession)
+    }
     Column(Modifier.fillMaxSize().background(Ink)) {
         Header("🤖  Bots", "Choose your opponent", onBack)
         Row(Modifier.padding(horizontal=18.dp, vertical=4.dp), verticalAlignment=Alignment.CenterVertically) {
@@ -345,6 +350,7 @@ private fun destinations(pieces: List<String>, from: Int): List<Int> {
 private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, onBack: ()->Unit) {
     val rules = remember { ChessRules() }
     val context = LocalContext.current
+    val voiceSession = remember { ChessOnline.savedSession(context) }
     val engine = remember { StockfishEngine(context) }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -372,7 +378,9 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                     moveHistory.add(san)
                     lastMove = move.substring(0,2) to move.substring(2,4)
                     revision++
-                    message = BotPersonality.line(bot, move.uppercase())
+                    val dialogue = BotPersonality.line(bot, move.uppercase())
+                    message = dialogue
+                    ChessVoice.speak(context, dialogue, ChessVoice.voiceFor(bot), voiceSession)
                 }
             } else {
                 message = "Stockfish could not start. Rebuild with the official engine package; no random move was substituted."
