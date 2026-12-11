@@ -5,8 +5,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.OkHttpClient
 import java.util.UUID
 
 data class ChessSession(val accessToken:String,val refreshToken:String,val userId:String,val email:String)
@@ -22,7 +24,9 @@ data class RemoteChessGame(
 object ChessOnline {
     private const val BASE = "https://rbaapbxwsejffmomiqgl.supabase.co"
     private const val PUBLIC_KEY = "sb_publishable_xAfwG92-iPeYEUONl4Zskw_xnaDo5Zv"
-    private const val PREFS = "chessmasters_online_session"\n    private val http = OkHttpClient()\n    private val jsonType = "application/json; charset=utf-8".toMediaType()
+    private const val PREFS = "chessmasters_online_session"
+    private val http = OkHttpClient()
+    private val jsonType = "application/json; charset=utf-8".toMediaType()
 
     fun savedSession(context:Context):ChessSession? {
         val p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
@@ -82,7 +86,7 @@ object ChessOnline {
     suspend fun joinGame(s:ChessSession,code:String):RemoteChessGame = withContext(Dispatchers.IO) {
         val safe=code.trim().uppercase()
         val body=JSONObject().put("black_player_id",s.userId).put("status","active")
-        val a=requestArray("PATCH","/rest/v1/chessmasters_games?invite_code=eq.${enc(safe)}&status=eq.waiting&black_player_id=is.null&select=id,white_player_id,black_player_id,status,invite_code,current_fen",body,s.accessToken)
+        val a=requestArray("PATCH","/rest/v1/chessmasters_games?invite_code=eq.${enc(safe)}&status=eq.waiting&black_player_id=is.null&select=id,white_player_id,black_player_id,status,invite_code,current_fen",body,s.accessToken,prefer="return=representation")
         if(a.length()>0) return@withContext gameFrom(a.getJSONObject(0))
         val existing=requestArray("GET","/rest/v1/chessmasters_games?invite_code=eq.${enc(safe)}&select=id,white_player_id,black_player_id,status,invite_code,current_fen",null,s.accessToken)
         if(existing.length()==0) throw IllegalStateException("Invite code not found.")
