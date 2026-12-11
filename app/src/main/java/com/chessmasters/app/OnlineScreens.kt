@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -150,6 +152,7 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
     var promotion by remember { mutableStateOf<List<String>>(emptyList()) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    val moveHistory = remember { mutableStateListOf<String>() }
     val white=remote.whitePlayerId==session.userId
     val mySide=if(white)"WHITE" else "BLACK"
     val side=rules.sideToMove()
@@ -161,6 +164,18 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
             try {
                 val fresh=ChessOnline.getGame(session,remote.id)
                 remote=fresh
+                val savedMoves=ChessOnline.getMoves(session,remote.id)
+                val replay=ChessRules()
+                val notation=savedMoves.mapNotNull { item ->
+                    if (item.uci.isBlank()) null else {
+                        val san=replay.sanFor(item.uci)
+                        val legal=replay.playUci(item.uci)
+                        if (!legal) null else "${item.ply / 2 + if (item.ply % 2 == 1) 1 else 0}. ".let { prefix ->
+                            if (item.ply % 2 == 1) prefix + san else san
+                        }
+                    }
+                }
+                if (notation != moveHistory.toList()) { moveHistory.clear(); moveHistory.addAll(notation) }
                 if(fresh.currentFen.isNotBlank() && fresh.currentFen!=rules.fen()) {
                     rules.loadFen(fresh.currentFen);revision++;selected=null;lastMove=null;message=""
                 }
@@ -235,6 +250,11 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
                 promotion.forEach { move -> TextButton(onClick={commitMove(move)}){Text(when(move.last()){'q'->"Queen";'r'->"Rook";'b'->"Bishop";else->"Knight"},color=OnlineCream)} }
             }
             Text(message.ifBlank{if(canPlay)"Your turn — make a move." else "Waiting for your opponent…"},Modifier.padding(top=10.dp),color=OnlineMuted,fontSize=12.sp)
+            Text("MOVE HISTORY", Modifier.padding(top=12.dp, bottom=5.dp), color=OnlineGreen, fontSize=10.sp, fontWeight=FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(OnlinePanel, RoundedCornerShape(10.dp)).padding(horizontal=10.dp, vertical=8.dp), horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                if (moveHistory.isEmpty()) Text("Moves will appear here: 1. e4 e5", color=OnlineMuted, fontSize=12.sp)
+                moveHistory.forEach { san -> Text(san, color=OnlineCream, fontSize=13.sp, fontWeight=FontWeight.SemiBold, maxLines=1) }
+            }
         }
         Spacer(Modifier.weight(1f))
         OnlineButton("Back to Online Arena",onClick=onBack)
