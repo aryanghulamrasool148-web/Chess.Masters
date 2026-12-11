@@ -173,7 +173,7 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
             revision++;selected=null;promotion=emptyList()
             val newFen=rules.fen();message="Move sent. Waiting for your opponent…"
             scope.launch {
-                try { ChessOnline.sendMove(session,remote,rules.moveCount(),uci,newFen);remote=remote.copy(currentFen=newFen) }
+                try { ChessOnline.sendMove(session,remote,uci,newFen);remote=remote.copy(currentFen=newFen) }
                 catch(e:Exception){rules.undo();revision++;message=e.message ?: "Move could not sync. Please retry."}
                 busy=false
             }
