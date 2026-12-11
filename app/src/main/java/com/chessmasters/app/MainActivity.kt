@@ -324,36 +324,130 @@ private fun destinations(pieces: List<String>, from: Int): List<Int> {
 
 @Composable
 private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, onBack: ()->Unit) {
- var selected by remember { mutableIntStateOf(-1) }
- val pieces=remember { mutableStateListOf("♜","♞","♝","♛","♚","♝","♞","♜","♟","♟","♟","♟","♟","♟","♟","♟","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","♙","♙","♙","♙","♙","♙","♙","♙","♖","♘","♗","♕","♔","♗","♘","♖") }
- var whiteTurn by remember { mutableStateOf(true) }
- var thinking by remember { mutableStateOf(false) }
- var count by remember { mutableIntStateOf(0) }
- var status by remember { mutableStateOf(if(localTwoPlayer) "White to move • pass the phone" else "Your move as White") }
- LaunchedEffect(count,whiteTurn) {
-  if(!localTwoPlayer && !whiteTurn && !thinking){
-   thinking=true; status=bot.name+" is thinking…"; delay(700)
-   val choices=pieces.indices.filter{pieces[it] in listOf("♟","♜","♞","♝","♛","♚")}.flatMap{from->destinations(pieces.toList(),from).map{from to it}}
-   if(choices.isNotEmpty()){val captures=choices.filter{pieces[it.second].isNotEmpty()};val m=(if(captures.isNotEmpty()&&Random.nextBoolean())captures else choices).random();val p=pieces[m.first];pieces[m.second]=if(p=="♟"&&m.second/8==7)"♛" else p;pieces[m.first]="";whiteTurn=true;count++;status="Your move • "+bot.name+" moved"}else status="No available moves"
-   thinking=false
-  }
- }
- Column(Modifier.fillMaxSize().background(Ink).padding(16.dp)){
-  Header(if(localTwoPlayer)"Offline 1v1" else "Game vs "+bot.name,if(localTwoPlayer)"Two players • one phone" else "Offline bot match",onBack)
-  Text(if(thinking)bot.name+" is thinking…" else status,Modifier.align(Alignment.CenterHorizontally).padding(10.dp),color=Green,fontSize=13.sp)
-  if(localTwoPlayer)Text("PASS THE PHONE • "+(if(whiteTurn)"WHITE" else "BLACK")+" TO MOVE",Modifier.align(Alignment.CenterHorizontally),color=Muted,fontSize=12.sp)
-  Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp,Green)){
-   for(r in 0..7)Row(Modifier.weight(1f)){for(c in 0..7){val i=r*8+c
-    Box(Modifier.weight(1f).fillMaxHeight().background(if((r+c)%2==0)LightSquare else DarkSquare).clickable{
-     if(thinking||(!localTwoPlayer&&!whiteTurn))return@clickable
-     if(selected<0){val p=pieces[i];val w=p in listOf("♙","♖","♘","♗","♕","♔");if(p.isNotEmpty()&&w==whiteTurn)selected=i}
-     else {val targets=destinations(pieces.toList(),selected);if(i in targets){val p=pieces[selected];pieces[i]=if(p=="♙"&&i/8==0)"♕" else if(p=="♟"&&i/8==7)"♛" else p;pieces[selected]="";selected=-1;whiteTurn=!whiteTurn;count++;status=if(localTwoPlayer)(if(whiteTurn)"White to move • pass the phone" else "Black to move • pass the phone") else "Move played"}else{val p=pieces[i];val w=p in listOf("♙","♖","♘","♗","♕","♔");if(p.isNotEmpty()&&w==whiteTurn)selected=i else selected=-1}}
-    },contentAlignment=Alignment.Center){if(pieces[i].isNotEmpty())Text(pieces[i],fontSize=30.sp,color=if(pieces[i] in listOf("♙","♖","♘","♗","♕","♔"))Color.White else Ink);if(i==selected)Box(Modifier.fillMaxSize().border(3.dp,Green))}
-   }}
-  }
-  Text("Moves: "+count,Modifier.align(Alignment.CenterHorizontally).padding(8.dp),color=Muted,fontSize=12.sp)
-  Spacer(Modifier.weight(1f));BigGreenButton("Back to Chess.Masters home",onBack)
- }
+    val rules = remember { ChessRules() }
+    var revision by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var promotionChoices by remember { mutableStateOf<List<String>>(emptyList()) }
+    var message by remember { mutableStateOf("") }
+    val fen = rules.fen()
+    val side = rules.sideToMove()
+    val gameOver = rules.isGameOver()
+    val targets = remember(selected, revision) {
+        selected?.let { from -> rules.legalMoves().filter { it.startsWith(from) }.mapNotNull { it.substring(2,4) }.toSet() } ?: emptySet()
+    }
+
+    LaunchedEffect(revision, localTwoPlayer) {
+        if (!localTwoPlayer && !gameOver && rules.sideToMove() == "BLACK") {
+            message = "${bot.name} is thinking…"
+            delay(500)
+            val legal = rules.legalMoves()
+            if (legal.isNotEmpty()) {
+                // Temporary legal-move opponent. Stockfish replaces this in the engine milestone.
+                val move = legal.random()
+                rules.playUci(move)
+                revision++
+                message = "${bot.name} played ${move.uppercase()}"
+            }
+        }
+    }
+
+    fun squareAt(index: Int): String {
+        val file = "abcdefgh"[index % 8]
+        val rank = 8 - index / 8
+        return "$file$rank"
+    }
+    fun isWhitePiece(piece: String) = piece in listOf("♔","♕","♖","♗","♘","♙")
+
+    Column(Modifier.fillMaxSize().background(Ink).padding(14.dp)) {
+        Header(if (localTwoPlayer) "Offline 1v1" else "Game vs ${bot.name}",
+            "Full legal chess rules • local game", onBack)
+        Text(
+            when {
+                rules.isCheckmate() -> "CHECKMATE • ${if (side == "WHITE") "BLACK" else "WHITE"} WINS"
+                rules.isStalemate() -> "DRAW • STALEMATE"
+                rules.isDraw() -> "DRAW"
+                rules.isCheck() -> "$side TO MOVE • CHECK"
+                else -> "$side TO MOVE"
+            },
+            Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
+            color = Green, fontWeight = FontWeight.Bold, fontSize = 13.sp
+        )
+        Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp, Green)) {
+            for (row in 0..7) Row(Modifier.weight(1f)) {
+                for (col in 0..7) {
+                    val index = row * 8 + col
+                    val square = squareAt(index)
+                    val piece = rules.pieceAt(square)
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .background(if ((row + col) % 2 == 0) LightSquare else DarkSquare)
+                            .clickable {
+                                if (gameOver || promotionChoices.isNotEmpty() || (!localTwoPlayer && side == "BLACK")) return@clickable
+                                val ownPiece = piece.isNotEmpty() && (isWhitePiece(piece) == (side == "WHITE"))
+                                if (ownPiece) {
+                                    selected = if (selected == square) null else square
+                                    message = ""
+                                } else if (selected != null) {
+                                    val candidates = rules.legalMoves().filter { it.startsWith(selected!! + square) }
+                                    if (candidates.size > 1 && candidates.any { it.length > 4 }) {
+                                        promotionChoices = candidates
+                                    } else if (candidates.isNotEmpty()) {
+                                        if (rules.playUci(candidates.first())) {
+                                            revision++
+                                            selected = null
+                                            message = ""
+                                        }
+                                    } else {
+                                        selected = null
+                                        message = "That move is not legal."
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (piece.isNotEmpty()) Text(piece, fontSize = 29.sp,
+                            color = if (isWhitePiece(piece)) Color.White else Ink)
+                        if (selected == square) Box(Modifier.fillMaxSize().border(3.dp, Green))
+                        if (square in targets) Box(Modifier.size(10.dp).background(Green, RoundedCornerShape(50)))
+                        if (col == 0) Text((8-row).toString(), Modifier.align(Alignment.TopStart).padding(2.dp), color=Ink, fontSize=9.sp)
+                        if (row == 7) Text("abcdefgh"[col].toString(), Modifier.align(Alignment.BottomEnd).padding(2.dp), color=Ink, fontSize=9.sp)
+                    }
+                }
+            }
+        }
+        if (promotionChoices.isNotEmpty()) {
+            Text("Choose promotion", color=Green, modifier=Modifier.padding(top=8.dp))
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                promotionChoices.forEach { move ->
+                    val label = when (move.last().lowercaseChar()) {
+                        'q' -> "Queen"; 'r' -> "Rook"; 'b' -> "Bishop"; else -> "Knight"
+                    }
+                    TextButton(onClick = {
+                        if (rules.playUci(move)) revision++
+                        promotionChoices = emptyList()
+                        selected = null
+                    }) { Text(label, color=Cream) }
+                }
+            }
+        }
+        Text(message.ifBlank { if (localTwoPlayer) "Pass the phone after each move." else "Playing offline against a temporary legal-move opponent." },
+            Modifier.padding(top=8.dp), color=Muted, fontSize=12.sp)
+        Text("Moves played: ${rules.moveCount()}", color=Muted, fontSize=12.sp)
+        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            BigGreenButton("Undo", onClick = {
+                if (rules.undo()) {
+                    if (!localTwoPlayer && rules.sideToMove() == "BLACK") rules.undo()
+                    revision++; selected = null; message = ""
+                }
+            })
+            BigGreenButton("Restart", onClick = {
+                rules.reset(); revision++; selected = null; promotionChoices = emptyList(); message = ""
+            })
+        }
+        Spacer(Modifier.height(8.dp))
+        BigGreenButton("Back to Chess.Masters home", onBack)
+    }
 }
 
 
