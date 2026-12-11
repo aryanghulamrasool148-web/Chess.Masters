@@ -34,8 +34,8 @@ private val Green = Color(0xFF83C64D)
 private val GreenDark = Color(0xFF568F36)
 private val Cream = Color(0xFFF3F0E9)
 private val Muted = Color(0xFFB9B6B0)
-private val LightSquare = Color(0xFFEEEED2)
-private val DarkSquare = Color(0xFF769656)
+private val LightSquare = Color(0xFFE9DDC7)
+private val DarkSquare = Color(0xFF718477)
 
 internal data class Bot(val name: String, val rating: Int, val intro: String, val mark: String, val style: String)
 private data class BotGroup(val title: String, val bots: List<Bot>)
@@ -401,7 +401,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
             Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
             color = Green, fontWeight = FontWeight.Bold, fontSize = 13.sp
         )
-        Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp, Green)) {
+        Column(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp, Color(0xFFB58A48), RoundedCornerShape(4.dp))) {
             for (row in 0..7) Row(Modifier.weight(1f)) {
                 for (col in 0..7) {
                     val index = row * 8 + col
@@ -409,7 +409,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                     val piece = rules.pieceAt(square)
                     Box(
                         Modifier.weight(1f).fillMaxHeight()
-                            .background(if (lastMove?.first == square || lastMove?.second == square) Color(0xFFBACA44) else if ((row + col) % 2 == 0) LightSquare else DarkSquare)
+                            .background(if (lastMove?.first == square || lastMove?.second == square) Color(0xFFC5A66A) else if ((row + col) % 2 == 0) LightSquare else DarkSquare)
                             .clickable {
                                 if (gameOver || promotionChoices.isNotEmpty() || (!localTwoPlayer && side == "BLACK")) return@clickable
                                 val ownPiece = piece.isNotEmpty() && (isWhitePiece(piece) == (side == "WHITE"))
@@ -440,7 +440,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                         if (piece.isNotEmpty()) ChessPieceView(piece)
                         if (selected == square) Box(Modifier.fillMaxSize().border(3.dp, Green))
                         if (square in targets) Box(Modifier.size(10.dp).background(Green, RoundedCornerShape(50)))
-                        if (col == 0) Text((8-row).toString(), Modifier.align(Alignment.TopStart).padding(2.dp), color=Ink, fontSize=9.sp)
+                        if (col == 0) Text((8-row).toString(), Modifier.align(Alignment.TopStart).padding(2.dp), color=if ((row + col) % 2 == 0) Ink else Cream, fontSize=9.sp)
                         if (row == 7) Text("abcdefgh"[col].toString(), Modifier.align(Alignment.BottomEnd).padding(2.dp), color=Ink, fontSize=9.sp)
                     }
                 }
