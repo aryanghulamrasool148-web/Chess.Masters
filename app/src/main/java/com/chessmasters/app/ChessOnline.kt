@@ -22,7 +22,7 @@ data class RemoteChessGame(
 object ChessOnline {
     private const val BASE = "https://rbaapbxwsejffmomiqgl.supabase.co"
     private const val PUBLIC_KEY = "sb_publishable_xAfwG92-iPeYEUONl4Zskw_xnaDo5Zv"
-    private const val PREFS = "chessmasters_online_session"
+    private const val PREFS = "chessmasters_online_session"\n    private val http = OkHttpClient()\n    private val jsonType = "application/json; charset=utf-8".toMediaType()
 
     fun savedSession(context:Context):ChessSession? {
         val p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
@@ -74,7 +74,7 @@ object ChessOnline {
         val code=UUID.randomUUID().toString().replace("-","").take(7).uppercase()
         val body=JSONObject().put("white_player_id",s.userId).put("status","waiting")
             .put("time_control_seconds",600).put("invite_code",code)
-        val a=requestArray("POST","/rest/v1/chessmasters_games?select=id,white_player_id,black_player_id,status,invite_code,current_fen",body,s.accessToken)
+        val a=requestArray("POST","/rest/v1/chessmasters_games?select=id,white_player_id,black_player_id,status,invite_code,current_fen",body,s.accessToken,prefer="return=representation")
         if(a.length()==0) throw IllegalStateException("Room was not created.")
         gameFrom(a.getJSONObject(0))
     }
@@ -119,31 +119,34 @@ object ChessOnline {
 
     private fun enc(s:String)=java.net.URLEncoder.encode(s,"UTF-8")
 
+    private fun execute(method:String,path:String,body:JSONObject?,token:String?,prefer:String?=null):String {
+        val builder=Request.Builder().url(BASE+path)
+            .header("apikey",PUBLIC_KEY)
+            .header("Authorization","Bearer ${token ?: PUBLIC_KEY}")
+            .header("Accept","application/json")
+        if(prefer!=null) builder.header("Prefer",prefer)
+        val requestBody=body?.toString()?.toRequestBody(jsonType)
+        when(method) {
+            "GET" -> builder.get()
+            "POST" -> builder.post(requestBody ?: "{}".toRequestBody(jsonType))
+            "PATCH" -> builder.patch(requestBody ?: "{}".toRequestBody(jsonType))
+            "DELETE" -> builder.delete(requestBody)
+            else -> builder.method(method,requestBody)
+        }
+        http.newCall(builder.build()).execute().use { response ->
+            val raw=response.body?.string().orEmpty()
+            if(!response.isSuccessful) throw IllegalStateException(parseError(raw,response.code))
+            return raw
+        }
+    }
+
     private fun request(method:String,path:String,body:JSONObject?,token:String?,prefer:String?=null):JSONObject {
-        val c=URL(BASE+path).openConnection() as HttpURLConnection
-        c.requestMethod=method;c.connectTimeout=12000;c.readTimeout=12000
-        c.setRequestProperty("apikey",PUBLIC_KEY)
-        c.setRequestProperty("Authorization","Bearer ${token ?: PUBLIC_KEY}")
-        c.setRequestProperty("Content-Type","application/json")
-        if(prefer!=null)c.setRequestProperty("Prefer",prefer)
-        if(body!=null){c.doOutput=true;c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}}
-        val stream=if(c.responseCode in 200..299)c.inputStream else c.errorStream
-        val raw=stream?.bufferedReader()?.use{it.readText()} ?: ""
-        val status=c.responseCode;c.disconnect()
-        if(status !in 200..299) throw IllegalStateException(parseError(raw,status))
+        val raw=execute(method,path,body,token,prefer)
         return if(raw.isBlank()) JSONObject() else JSONObject(raw)
     }
 
     private fun requestArray(method:String,path:String,body:JSONObject?,token:String,prefer:String?=null):JSONArray {
-        val c=URL(BASE+path).openConnection() as HttpURLConnection
-        c.requestMethod=method;c.connectTimeout=12000;c.readTimeout=12000
-        c.setRequestProperty("apikey",PUBLIC_KEY);c.setRequestProperty("Authorization","Bearer $token")
-        c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json")
-        if(prefer!=null)c.setRequestProperty("Prefer",prefer)
-        if(body!=null){c.doOutput=true;c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}}
-        val status=c.responseCode;val stream=if(status in 200..299)c.inputStream else c.errorStream
-        val raw=stream?.bufferedReader()?.use{it.readText()} ?: "";c.disconnect()
-        if(status !in 200..299) throw IllegalStateException(parseError(raw,status))
+        val raw=execute(method,path,body,token,prefer)
         return if(raw.isBlank()) JSONArray() else JSONArray(raw)
     }
 
