@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontWeight\nimport androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -189,7 +189,7 @@ fun OnlineGameScreen(game:RemoteChessGame,session:ChessSession,onBack:()->Unit) 
         }
         if(remote.status=="waiting") {
             Text("Send this invite code to your friend:",Modifier.padding(top=22.dp),color=OnlineCream)
-            Text(remote.inviteCode,Modifier.padding(vertical=12.dp).align(Alignment.CenterHorizontally),color=OnlineGreen,fontSize=32.sp,fontWeight=FontWeight.ExtraBold)
+            Text(remote.inviteCode,Modifier.padding(vertical=12.dp).align(Alignment.CenterHorizontally).clickable { clipboard.setText(AnnotatedString(remote.inviteCode)) },color=OnlineGreen,fontSize=32.sp,fontWeight=FontWeight.ExtraBold)\n            Text("Tap the code to copy it.",Modifier.align(Alignment.CenterHorizontally),color=OnlineMuted,fontSize=11.sp)
             Text("Your friend enters this code in Online Arena. This screen checks for them automatically.",color=OnlineMuted,fontSize=12.sp)
         } else {
             Text(if(rules.isCheckmate())"CHECKMATE" else if(rules.isStalemate()||rules.isDraw())"DRAW" else if(rules.isCheck())"$side TO MOVE • CHECK" else "$side TO MOVE",
