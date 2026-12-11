@@ -17,6 +17,9 @@ android {
     }
 
     buildFeatures { compose = true }
+    defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
