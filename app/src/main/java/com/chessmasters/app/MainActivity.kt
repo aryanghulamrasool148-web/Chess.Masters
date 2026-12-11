@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,6 +126,7 @@ fun ChessMastersApp() {
     var selectedMode by remember { mutableStateOf("Offline") }
     var chosenLesson by remember { mutableStateOf(lessonNames.first()) }
     var localTwoPlayer by remember { mutableStateOf(false) }
+    var engineStrength by remember { mutableIntStateOf(selectedBot.rating.coerceIn(100, 3500)) }
     BackHandler(page != "Home") { page = "Home" }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -133,9 +135,9 @@ fun ChessMastersApp() {
     )) {
         Column(Modifier.fillMaxSize().background(Ink)) {
             when (page) {
-                "Bots" -> BotsScreen(selectedBot, onSelect = { selectedBot = it }, onPlay = { localTwoPlayer = false; page = "Game" }, onBack = { page = "Home" })
+                "Bots" -> BotsScreen(selectedBot, engineStrength, onStrength = { engineStrength = it }, onSelect = { selectedBot = it; engineStrength = it.rating.coerceIn(100, 3500) }, onPlay = { localTwoPlayer = false; page = "Game" }, onBack = { page = "Home" })
                 "Learn" -> LearnScreen(chosenLesson, onLesson = { chosenLesson = it }, onBack = { page = "Home" })
-                "Game" -> GameScreen(selectedBot, localTwoPlayer, onBack = { page = "Home" })
+                "Game" -> GameScreen(selectedBot, localTwoPlayer, engineStrength, onBack = { page = "Home" })
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
                 "More" -> MoreScreen(onCoach = { page = "Coach" }, onInfo = { page = "Info Bot" }, onBack = { page = "Home" })
@@ -224,7 +226,7 @@ private fun HomeScreen(modifier: Modifier = Modifier, mode: String, onMode: (Str
 }
 
 @Composable
-private fun BotsScreen(selected: Bot, onSelect: (Bot)->Unit, onPlay: ()->Unit, onBack: ()->Unit) {
+private fun BotsScreen(selected: Bot, strength: Int, onStrength: (Int)->Unit, onSelect: (Bot)->Unit, onPlay: ()->Unit, onBack: ()->Unit) {
     Column(Modifier.fillMaxSize().background(Ink)) {
         Header("🤖  Bots", "Choose your opponent", onBack)
         Row(Modifier.padding(horizontal=18.dp, vertical=4.dp), verticalAlignment=Alignment.CenterVertically) {
@@ -238,6 +240,15 @@ private fun BotsScreen(selected: Bot, onSelect: (Bot)->Unit, onPlay: ()->Unit, o
             Text("  ${selected.rating}", color=Muted, fontSize=16.sp)
             Spacer(Modifier.width(8.dp))
             Text(selected.style, color=Green, fontSize=11.sp, maxLines=1, overflow=TextOverflow.Ellipsis)
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal=20.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("ENGINE STRENGTH", color=Green, fontSize=11.sp, fontWeight=FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("$"+"strength Elo", color=Cream, fontWeight=FontWeight.Bold)
+            }
+            Slider(value=strength.toFloat(), onValueChange={ onStrength(it.toInt()) }, valueRange=100f..3500f, steps=33)
+            Text("100 Beginner  •  1400 Club  •  2200 Master  •  3500 Maximum", color=Muted, fontSize=10.sp)
         }
         LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(start=18.dp, end=18.dp, bottom=12.dp)) {
             groups.forEach { group ->
@@ -323,8 +334,10 @@ private fun destinations(pieces: List<String>, from: Int): List<Int> {
 }
 
 @Composable
-private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, onBack: ()->Unit) {
+private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, onBack: ()->Unit) {
     val rules = remember { ChessRules() }
+    val context = LocalContext.current
+    val engine = remember { StockfishEngine(context) }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionChoices by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -338,15 +351,13 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, onBack: ()->Unit) {
 
     LaunchedEffect(revision, localTwoPlayer) {
         if (!localTwoPlayer && !gameOver && rules.sideToMove() == "BLACK") {
-            message = "${bot.name} is thinking…"
-            delay(500)
-            val legal = rules.legalMoves()
-            if (legal.isNotEmpty()) {
-                // Temporary legal-move opponent. Stockfish replaces this in the engine milestone.
-                val move = legal.random()
-                rules.playUci(move)
+            message = "${bot.name} is thinking with Stockfish at $"+"engineStrength Elo…"
+            val move = engine.bestMove(rules.fen(), engineStrength)
+            if (move != null && rules.playUci(move)) {
                 revision++
-                message = "${bot.name} played ${move.uppercase()}"
+                message = "${bot.name} played ${move.uppercase()} • Stockfish"
+            } else {
+                message = "Stockfish could not start. Rebuild with the official engine package; no random move was substituted."
             }
         }
     }
@@ -430,7 +441,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, onBack: ()->Unit) {
                 }
             }
         }
-        Text(message.ifBlank { if (localTwoPlayer) "Pass the phone after each move." else "Playing offline against a temporary legal-move opponent." },
+        Text(message.ifBlank { if (localTwoPlayer) "Pass the phone after each move." else "Offline Stockfish • $engineStrength Elo" },
             Modifier.padding(top=8.dp), color=Muted, fontSize=12.sp)
         Text("Moves played: ${rules.moveCount()}", color=Muted, fontSize=12.sp)
         Spacer(Modifier.weight(1f))
