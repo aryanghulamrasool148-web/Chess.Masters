@@ -342,6 +342,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
     val engine = remember { StockfishEngine(context) }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var lastMove by remember { mutableStateOf<Pair<String, String>?>(null) }
     var promotionChoices by remember { mutableStateOf<List<String>>(emptyList()) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -359,6 +360,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
             val candidates = engine.candidateMoves(rules.fen(), engineStrength, 1000)
             val move = BotPersonality.choose(candidates, bot)
             if (move != null && rules.playUci(move)) {
+                lastMove = move.substring(0,2) to move.substring(2,4)
                 revision++
                 message = BotPersonality.line(bot, move.uppercase())
             } else {
@@ -396,7 +398,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                     val piece = rules.pieceAt(square)
                     Box(
                         Modifier.weight(1f).fillMaxHeight()
-                            .background(if ((row + col) % 2 == 0) LightSquare else DarkSquare)
+                            .background(if (lastMove?.first == square || lastMove?.second == square) Color(0xFFBACA44) else if ((row + col) % 2 == 0) LightSquare else DarkSquare)
                             .clickable {
                                 if (gameOver || promotionChoices.isNotEmpty() || (!localTwoPlayer && side == "BLACK")) return@clickable
                                 val ownPiece = piece.isNotEmpty() && (isWhitePiece(piece) == (side == "WHITE"))
@@ -409,6 +411,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                                         promotionChoices = candidates
                                     } else if (candidates.isNotEmpty()) {
                                         if (rules.playUci(candidates.first())) {
+                                            lastMove = candidates.first().substring(0,2) to candidates.first().substring(2,4)
                                             revision++
                                             selected = null
                                             message = ""
@@ -438,7 +441,7 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
                         'q' -> "Queen"; 'r' -> "Rook"; 'b' -> "Bishop"; else -> "Knight"
                     }
                     TextButton(onClick = {
-                        if (rules.playUci(move)) revision++
+                        if (rules.playUci(move)) { lastMove = move.substring(0,2) to move.substring(2,4); revision++ }
                         promotionChoices = emptyList()
                         selected = null
                     }) { Text(label, color=Cream) }
@@ -461,11 +464,11 @@ private fun GameScreen(bot: Bot, localTwoPlayer: Boolean, engineStrength: Int, o
             BigGreenButton("Undo", onClick = {
                 if (rules.undo()) {
                     if (!localTwoPlayer && rules.sideToMove() == "BLACK") rules.undo()
-                    revision++; selected = null; message = ""
+                    revision++; selected = null; lastMove = null; message = ""
                 }
             })
             BigGreenButton("Restart", onClick = {
-                rules.reset(); revision++; selected = null; promotionChoices = emptyList(); message = ""
+                rules.reset(); revision++; selected = null; lastMove = null; promotionChoices = emptyList(); message = ""
             })
         }
         Spacer(Modifier.height(8.dp))
