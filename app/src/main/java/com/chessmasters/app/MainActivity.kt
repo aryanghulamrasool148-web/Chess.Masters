@@ -295,7 +295,7 @@ private fun LearnScreen(current:String,onLesson:(String)->Unit,onBack:()->Unit){
     else->"A pin restricts a piece because moving it exposes a more valuable piece or king. A skewer attacks the valuable target first."
    },color=Cream,fontSize=14.sp)
   }
-  Column(Modifier.padding(16.dp)){BigGreenButton(if(opened)"Back to lesson list" else "Open selected lesson"){opened=!opened}}
+  Column(Modifier.padding(16.dp)){BigGreenButton(if(opened)"Back to lesson list" else "Open selected lesson", onClick = { opened=!opened })}
  }
 }
 
@@ -439,7 +439,7 @@ private fun InfoBotScreen(onBack:()->Unit) {
    }
   }
   OutlinedTextField(value=question,onValueChange={question=it},modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp),label={Text("Ask a chess question")})
-  Column(Modifier.padding(16.dp)){BigGreenButton("Ask Info Bot"){if(question.isNotBlank()){answer=chessAnswer(question);question=""}}}
+  Column(Modifier.padding(16.dp)){BigGreenButton("Ask Info Bot", onClick = { if(question.isNotBlank()){answer=chessAnswer(question);question=""} })}
  }
 }
 
