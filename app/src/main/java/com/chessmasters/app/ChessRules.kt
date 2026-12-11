@@ -62,27 +62,27 @@ class ChessRules {
             else -> ""
         }
         val prefix = if (isPawn) {
-            if (capture) from.file.toString().lowercase() else ""
+            if (capture) from.name[0].toString().lowercase() else ""
         } else {
             val rivals = board.legalMoves().filter { candidate ->
                 candidate.to == to && candidate.from != from &&
-                    board.getPiece(candidate.from).pieceType == moving.pieceType
+                    board.getPiece(candidate.from).toString() == moving.toString()
             }
             if (rivals.isEmpty()) letter else {
-                val sameFile = rivals.any { it.from.file == from.file }
-                val sameRank = rivals.any { it.from.rank == from.rank }
+                val sameFile = rivals.any { it.from.name[0] == from.name[0] }
+                val sameRank = rivals.any { it.from.name[1] == from.name[1] }
                 letter + when {
-                    !sameFile -> from.file.toString().lowercase()
-                    !sameRank -> from.rank.toString()
-                    else -> from.file.toString().lowercase() + from.rank.toString()
+                    !sameFile -> from.name[0].toString().lowercase()
+                    !sameRank -> from.name[1].toString()
+                    else -> from.name[0].toString().lowercase() + from.name[1]
                 }
             }
         }
         val castle = when {
             isPawn -> ""
             moving == Piece.WHITE_KING || moving == Piece.BLACK_KING ->
-                if (from.file.toString().equals("E", true) && to.file.toString().equals("G", true)) "O-O"
-                else if (from.file.toString().equals("E", true) && to.file.toString().equals("C", true)) "O-O-O"
+                if (from.name[0] == 'E' && to.name[0] == 'G') "O-O"
+                else if (from.name[0] == 'E' && to.name[0] == 'C') "O-O-O"
                 else ""
             else -> ""
         }
