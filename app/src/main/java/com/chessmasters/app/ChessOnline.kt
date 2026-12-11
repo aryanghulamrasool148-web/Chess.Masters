@@ -12,6 +12,7 @@ import okhttp3.OkHttpClient
 import java.util.UUID
 
 data class ChessSession(val accessToken:String,val refreshToken:String,val userId:String,val email:String)
+data class RemoteChessMove(val ply:Int,val uci:String,val playerId:String)
 data class RemoteChessGame(
     val id:String,val whitePlayerId:String,val blackPlayerId:String?,val status:String,
     val inviteCode:String,val currentFen:String
@@ -100,6 +101,14 @@ object ChessOnline {
         val a=requestArray("GET","/rest/v1/chessmasters_games?id=eq.${enc(id)}&select=id,white_player_id,black_player_id,status,invite_code,current_fen",null,s.accessToken)
         if(a.length()==0) throw IllegalStateException("Game no longer exists.")
         gameFrom(a.getJSONObject(0))
+    }
+
+    suspend fun getMoves(s:ChessSession,gameId:String):List<RemoteChessMove> = withContext(Dispatchers.IO) {
+        val a=requestArray("GET","/rest/v1/chessmasters_moves?game_id=eq.${enc(gameId)}&select=ply,uci,player_id&order=ply.asc",null,s.accessToken)
+        (0 until a.length()).map { i ->
+            val item=a.getJSONObject(i)
+            RemoteChessMove(item.optInt("ply"),item.optString("uci"),item.optString("player_id"))
+        }
     }
 
     suspend fun sendMove(s:ChessSession,g:RemoteChessGame,uci:String,fen:String) = withContext(Dispatchers.IO) {
