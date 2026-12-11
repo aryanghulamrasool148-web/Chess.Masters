@@ -141,7 +141,8 @@ fun ChessMastersApp() {
                 "Game" -> GameScreen(selectedBot, localTwoPlayer, engineStrength, onBack = { page = "Home" })
                 "Puzzles" -> SimpleSection("Puzzles", "Sharpen your tactics", listOf("Daily puzzle", "Forks", "Pins", "Checkmate in one"))
                 "Watch" -> SimpleSection("Watch", "Chess study and game review", listOf("Featured games", "Opening ideas", "Endgame technique"))
-                "More" -> MoreScreen(onCoach = { page = "Coach" }, onInfo = { page = "Info Bot" }, onBack = { page = "Home" })
+                "More" -> MoreScreen(onCoach = { page = "Coach" }, onInfo = { page = "Info Bot" }, onChessCom = { page = "Chess.com" }, onBack = { page = "Home" })
+                "Chess.com" -> ChessComScreen(onBack = { page = "More" })
                 "Coach" -> CoachScreen(onBack = { page = "Home" })
                 "Info Bot" -> InfoBotScreen(onBack = { page = "Home" })
                 else -> HomeScreen(Modifier.weight(1f), selectedMode, onMode = { selectedMode = it }, onBots = { page = "Bots" }, onLearn = { page = "Learn" }, onPlay = { localTwoPlayer = false; page = "Game" }, onLocal = { localTwoPlayer = true; page = "Game" })
@@ -496,7 +497,7 @@ private fun chessAnswer(question: String): String {
 }
 
 @Composable
-private fun MoreScreen(onCoach:()->Unit,onInfo:()->Unit,onBack:()->Unit) {
+private fun MoreScreen(onCoach:()->Unit,onInfo:()->Unit,onChessCom:()->Unit,onBack:()->Unit) {
  Column(Modifier.fillMaxSize().background(Ink)) {
   Header("More","Chess tools and help",onBack)
   Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -507,7 +508,10 @@ private fun MoreScreen(onCoach:()->Unit,onInfo:()->Unit,onBack:()->Unit) {
    Surface(Modifier.fillMaxWidth().clickable{onInfo()},color=Panel,shape=RoundedCornerShape(16.dp)) {
     Column(Modifier.padding(18.dp)){Text("Chess Info Bot",color=Cream,fontSize=19.sp,fontWeight=FontWeight.Bold);Text("Ask about rules, tactics and strategy. Works offline.",color=Muted,fontSize=13.sp);Text("ASK A QUESTION  ›",color=Green,fontWeight=FontWeight.Bold)}
    }
-   Text("Online multiplayer, accounts, friends and global ratings are not connected in this build.",color=Muted,fontSize=12.sp)
+   Surface(Modifier.fillMaxWidth().clickable{onChessCom()},color=Panel,shape=RoundedCornerShape(16.dp)) {
+    Column(Modifier.padding(18.dp)){Text("Chess.com profile lookup",color=Cream,fontSize=19.sp,fontWeight=FontWeight.Bold);Text("Read public profiles using the official PubAPI.",color=Muted,fontSize=13.sp);Text("CONNECT PROFILE  ›",color=Green,fontWeight=FontWeight.Bold)}
+   }
+   Text("Online matches and leaderboard need a dedicated Chess.Masters backend.",color=Muted,fontSize=12.sp)
   }
  }
 }
@@ -557,6 +561,45 @@ private fun InfoBotScreen(onBack:()->Unit) {
   OutlinedTextField(value=question,onValueChange={question=it},modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp),label={Text("Ask a chess question")})
   Column(Modifier.padding(16.dp)){BigGreenButton("Ask Info Bot", onClick = { if(question.isNotBlank()){answer=chessAnswer(question);question=""} })}
  }
+}
+
+@Composable
+private fun ChessComScreen(onBack:()->Unit) {
+    var username by remember { mutableStateOf("") }
+    var profile by remember { mutableStateOf<ChessComProfile?>(null) }
+    var error by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    Column(Modifier.fillMaxSize().background(Ink)) {
+        Header("Chess.com","Official public-data connection • read-only",onBack)
+        Column(Modifier.padding(18.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(value=username,onValueChange={username=it;error="";profile=null},modifier=Modifier.fillMaxWidth(),label={Text("Chess.com username")},singleLine=true)
+            BigGreenButton(if(loading) "Loading…" else "Find public profile",onClick={
+                if(!loading && username.isNotBlank()) scope.launch {
+                    loading=true
+                    val result=ChessComApi.profile(username)
+                    result.onSuccess { profile=it; error="" }.onFailure { error=it.message ?: "Could not load profile." }
+                    loading=false
+                }
+            },enabled=!loading && username.isNotBlank())
+            if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
+            profile?.let { p ->
+                Surface(Modifier.fillMaxWidth(),color=Panel,shape=RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text(p.title.ifBlank { "CHESS.COM PLAYER" },color=Green,fontWeight=FontWeight.Bold)
+                        Text(p.name.ifBlank { p.username },color=Cream,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                        Text("@"+p.username,color=Muted)
+                        p.fideRating?.let { Text("FIDE rating: $it",color=Cream) }
+                        p.followers?.let { Text("Followers: $it",color=Cream) }
+                        Text("Public profile data only. This does not control the Chess.com account.",color=Muted,fontSize=12.sp)
+                        TextButton(onClick={uriHandler.openUri(p.profileUrl)}) { Text("Open Chess.com profile",color=Green) }
+                    }
+                }
+            }
+            Text("Chess.com PubAPI is read-only. Account sign-in and submitting moves require separate official approval.",color=Muted,fontSize=12.sp)
+        }
+    }
 }
 
 @Composable
